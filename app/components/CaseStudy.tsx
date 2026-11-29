@@ -150,8 +150,19 @@ const CaseStudy = React.memo(function CaseStudy({
         margin: "0px 0px -40px 0px",
         amount: 0.1
     });
-    // Defer the three.js globe (and its texture/models) until the card is near the viewport
+    // Defer the three.js globe (and its texture/models, ~3 MB) until the card is near the
+    // viewport. Right under the story it's near from the start, so it also waits for the
+    // story to play (as the glow comes up), unless the card is scrolled to first: the
+    // first screen gets the bandwidth.
     const isNearView = useInView(rectRef, { once: true, margin: "400px 0px" });
+    const [storyPlayed, setStoryPlayed] = useState(!glow);
+    const glowDelay = glow?.delay;
+    useEffect(() => {
+        if (glowDelay === undefined) return;
+        const t = setTimeout(() => setStoryPlayed(true), glowDelay * 1000);
+        return () => clearTimeout(t);
+    }, [glowDelay]);
+    const showGlobe = isNearView && (storyPlayed || isInView);
 
     const mainImage = images[0];
 
@@ -206,7 +217,7 @@ const CaseStudy = React.memo(function CaseStudy({
                 >
                     {id === 'telescope' ? (
                         <div className="w-full h-full relative pointer-events-none">
-                            {isNearView && <EarthPreview isPreview={true} />}
+                            {showGlobe && <EarthPreview isPreview={true} />}
                         </div>
                     ) : mainImage ? (
                         <ProgressiveImage

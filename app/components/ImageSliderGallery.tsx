@@ -111,14 +111,6 @@ export default function ImageSliderGallery({
                         }}
                     />
 
-                    {/* Subtle grain for texture */}
-                    <div
-                        className="absolute inset-0 opacity-[0.3] mix-blend-overlay"
-                        style={{
-                            backgroundImage: `url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAMAAAAp4XiDAAAAUVBMVEWFhYWDg4N3dyZWVlZYWFhcXFxpaWl3d3d5eXl7e3t9fX1/f39fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11fX11vZmI6AAAAf0lEQVQ4y2NgYGRiZmFmYWVjZWNnY8AG2DjYOLm4ebh5ePl4+fj5BfABAYIBAkJCwkTFRMXExSVEJSWlJMUlpaSlZWVl5eXlU9NS09Iz0zIzM7OyS7NL9SsyS/UqMkr1cjJK9XIKSIqKiksKSkpKyiUlpSXlZSXVJTXVf7o/A5pQvUshAAAAAElFTkSuQmCC")`,
-                            backgroundSize: '100px 100px',
-                        }}
-                    />
                 </div>
 
                 {/* Slider Container - z-index: 5 */}

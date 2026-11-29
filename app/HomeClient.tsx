@@ -325,8 +325,20 @@ const sampleColumns = [
     },
 ];
 
+/**
+ * Reads ?work= (a case study opened by link, and back/forward) and reports it.
+ * On its own behind Suspense: useSearchParams keeps whatever it's in out of the
+ * static HTML, so here that's only this, not the whole page.
+ */
+function WorkParam({ onChange }: { onChange: (workId: string | null) => void }) {
+    const workId = useSearchParams().get('work');
+    useEffect(() => {
+        onChange(workId);
+    }, [workId, onChange]);
+    return null;
+}
+
 function HomeContent({ tweetData }: HomeClientProps) {
-    const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
 
@@ -337,25 +349,19 @@ function HomeContent({ tweetData }: HomeClientProps) {
         setSelectedCaseStudy(cs);
         setIsModalOpen(true);
         // Update URL
-        const params = new URLSearchParams(searchParams);
+        const params = new URLSearchParams(window.location.search);
         params.set('work', cs.id);
         router.push(`${pathname}?${params.toString()}`, { scroll: false });
-    }, [pathname, router, searchParams]);
+    }, [pathname, router]);
 
     const closeCaseStudy = useCallback(() => {
         setIsModalOpen(false);
         // Clear URL parameter
-        const params = new URLSearchParams(searchParams);
-        params.delete('work');
         router.push(pathname, { scroll: false });
-    }, [pathname, router, searchParams]);
+    }, [pathname, router]);
 
-    // Handle initial URL parameter and browser back/forward.
-    // Adjusts state during render whenever ?work= changes (no effect needed).
-    const workId = searchParams.get('work');
-    const [syncedWorkId, setSyncedWorkId] = useState<string | null | undefined>(undefined);
-    if (workId !== syncedWorkId) {
-        setSyncedWorkId(workId);
+    // Open or close to match ?work= (initial link, back/forward)
+    const syncWork = useCallback((workId: string | null) => {
         if (workId) {
             const cs = caseStudies.find(c => c.id === workId);
             if (cs && cs.clickable) {
@@ -366,7 +372,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
             setIsModalOpen(false);
             setSelectedCaseStudy(null);
         }
-    }
+    }, []);
 
     useEffect(() => {
         if ('scrollRestoration' in history) {
@@ -443,6 +449,9 @@ function HomeContent({ tweetData }: HomeClientProps) {
 
     return (
         <div className="flex flex-col">
+            <Suspense fallback={null}>
+                <WorkParam onChange={syncWork} />
+            </Suspense>
             {/* The story fills the first screen; the background lights come on while it's on screen */}
             <LightsWhileInView>
                 <ClosingStatement
@@ -495,9 +504,5 @@ function HomeContent({ tweetData }: HomeClientProps) {
 }
 
 export default function HomeClient(props: HomeClientProps) {
-    return (
-        <Suspense fallback={null}>
-            <HomeContent {...props} />
-        </Suspense>
-    );
+    return <HomeContent {...props} />;
 }

@@ -1,8 +1,15 @@
 import { Asset, TleRecord } from '../types'
 type UcsEntry = { country: string; purpose: string; detailedPurpose?: string; users: string }
 let ucsData: Record<string, UcsEntry> = {};
+let ucsRequested = false;
 
-if (typeof window !== 'undefined') {
+/**
+ * Fetches the UCS satellite database (1.7 MB) once. On first use, not on import:
+ * the homepage's globe preview imports this module but never needs it.
+ */
+export function loadUcs() {
+  if (ucsRequested || typeof window === 'undefined') return;
+  ucsRequested = true;
   fetch('/telescope-app/data/ucs.json')
     .then(res => res.json())
     .then(data => {
@@ -195,6 +202,7 @@ export function isDebrisRecord(name: string): boolean {
 }
 
 export function tleToAsset(record: TleRecord): Asset {
+  loadUcs();
   const { inclination, raan, meanAnomaly, meanMotion } = parseLine2(record.line2!)
 
   const periodMin = 1440 / meanMotion

@@ -1,9 +1,18 @@
 'use client';
 
-import React, { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useLayoutEffect, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence } from 'framer-motion';
-import Image from 'next/image';
+import Image, { type ImageProps } from 'next/image';
+
+/* The shelf's images (~1.2 MB) wait until it's near the screen. The shelf is in the
+   page's HTML, and on a slow connection the browser starts "lazy" images up to
+   ~2500px early: on a phone that's at load, competing with the page's own code. */
+const ShelfNear = createContext(true);
+function ShelfImage(props: ImageProps) {
+    // eslint-disable-next-line jsx-a11y/alt-text -- alt comes in props
+    return useContext(ShelfNear) ? <Image {...props} /> : null;
+}
 import { ArrowUpRight } from 'lucide-react';
 import Button from './Button';
 import { layoutLeaningRow, layoutPile } from './leanLayout';
@@ -390,7 +399,7 @@ function BackBoard({ binding, color, wear, hinge, src }: { binding: Binding; col
             className="pointer-events-none absolute inset-0 overflow-hidden"
             style={{ backgroundColor: color, borderRadius: hinge === 'right' ? `${r}px 0 0 ${r}px` : `0 ${r}px ${r}px 0` }}
         >
-            {src && <Image src={src} alt="" fill sizes="220px" className="object-cover" />}
+            {src && <ShelfImage src={src} alt="" fill sizes="220px" className="object-cover" />}
             {/* Turned from the light: printed backs keep more of their colour than bare board */}
             <div className="absolute inset-0" style={{ background: src
                 ? `linear-gradient(${toHinge}, rgba(0,0,0,0.18), rgba(0,0,0,0.22) 88%, rgba(0,0,0,0.4))`
@@ -648,7 +657,7 @@ const BookItem = ({
                     }}
                 >
                     {book.spineSrc ? (
-                        <Image
+                        <ShelfImage
                             src={book.spineSrc}
                             alt={`${book.title} spine`}
                             fill
@@ -688,7 +697,7 @@ const BookItem = ({
                         boxShadow: '0 15px 45px -15px rgba(0,0,0,0.6)',
                     }}
                 >
-                    <Image
+                    <ShelfImage
                         src={book.coverSrc}
                         alt={`${book.title} cover`}
                         fill
@@ -821,7 +830,7 @@ const BookItem = ({
                             }}
                         >
                             {book.spineSrc ? (
-                                <Image
+                                <ShelfImage
                                     src={book.spineSrc}
                                     alt={`${book.title} spine`}
                                     fill
@@ -862,7 +871,7 @@ const BookItem = ({
                                 boxShadow: '0 15px 45px -15px rgba(0,0,0,0.6)',
                             }}
                         >
-                            <Image
+                            <ShelfImage
                                 src={book.coverSrc}
                                 alt={`${book.title} cover`}
                                 fill
@@ -943,7 +952,7 @@ const BookItem = ({
                         }}
                     >
                         {book.spineSrc && (
-                            <Image
+                            <ShelfImage
                                 src={book.spineSrc}
                                 alt={`${book.title} spine`}
                                 fill
@@ -968,7 +977,7 @@ const BookItem = ({
                             boxShadow: '0 15px 45px -15px rgba(0,0,0,0.6)',
                         }}
                     >
-                        <Image
+                        <ShelfImage
                             src={book.coverSrc}
                             alt={`${book.title} cover`}
                             fill
@@ -1093,6 +1102,18 @@ const BookItem = ({
 };
 
 export default function BookShelf({ books: booksProp }: { books?: Book[] }) {
+    // Images once the shelf is within 1000px of the screen (see ShelfNear)
+    const sectionRef = useRef<HTMLElement>(null);
+    const [near, setNear] = useState(false);
+    useEffect(() => {
+        const el = sectionRef.current;
+        if (!el || near) return;
+        const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), {
+            rootMargin: '1000px 0px',
+        });
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [near]);
     const [isMobile, setIsMobile] = useState(false);
 
     // The book currently lifted out (hovered), so contact shadows only show between books that touch
@@ -1273,7 +1294,8 @@ export default function BookShelf({ books: booksProp }: { books?: Book[] }) {
     };
 
     return (
-        <section className="w-full overflow-visible flex flex-col items-center mb-10 md:mb-20">
+        <ShelfNear.Provider value={near}>
+        <section ref={sectionRef} className="w-full overflow-visible flex flex-col items-center mb-10 md:mb-20">
             <m.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -1492,5 +1514,6 @@ export default function BookShelf({ books: booksProp }: { books?: Book[] }) {
                 }
             `}</style>
         </section>
+        </ShelfNear.Provider>
     );
 }

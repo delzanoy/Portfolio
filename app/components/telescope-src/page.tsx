@@ -13,7 +13,7 @@ import { ZoomControl } from "./components/ZoomControl"
 import { useStore } from "./store/useStore"
 import { Search, List, X, ExternalLink } from "lucide-react"
 import Button from "../Button"
-import { tleToAsset } from "./utils/tleToAsset"
+import { tleToAsset, loadUcs } from "./utils/tleToAsset"
 import type { Asset } from "./types"
 
 export default function Home() {
@@ -29,6 +29,11 @@ export default function Home() {
     } = useStore()
 
     useLiveTle()
+
+    // The full case study needs the satellite database: fetch it as it opens
+    useEffect(() => {
+        loadUcs()
+    }, [])
 
     // Close sidebar when an asset is selected
     useEffect(() => {
