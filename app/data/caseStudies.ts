@@ -4,6 +4,8 @@ export interface CaseStudyData {
     chips: string[];
     description: string;
     images: string[];
+    /** A looping cover film for the card, shown over its poster (also the card's glow source). */
+    cover?: { video: string; poster: string };
     actions?: Array<{
         label: string;
         href?: string;
@@ -37,6 +39,7 @@ export const caseStudies: CaseStudyData[] = [
         description: "Shared wallets, approval flows, and real-time tracking designed to bring clarity, speed, and trust to everyday crypto operations.",
         note: "Try the Product demo - done in NextJS.",
         priority: true,
+        cover: { video: "/media/kushari/cover.mp4", poster: "/media/kushari/cover.jpg" },
         images: [
             "/media/hero.webp",
             "/media/mpc_explore.webp",

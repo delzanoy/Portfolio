@@ -3,7 +3,7 @@ import manifest from "../../public/takes/kushari-transactions/manifest.json";
 import { Camera, type Shot } from "../Camera";
 import { Take, endFrame, markFrame, type TakeManifest } from "../Take";
 
-// Chapter 04 — Transactions. One continuous take of the autopilot: the ledger's
+// Chapter 03 — Transactions. One continuous take of the autopilot: the ledger's
 // columns, a sent payment's approval trail, reclassified in finance's words,
 // found again by those words, and exported.
 // Slow push-ins on the columns, the trail, the classification, the search and Export.

@@ -5,6 +5,9 @@ import { KushariProposals, kushariProposalsDuration } from "./films/KushariPropo
 import { KushariProposalsCard, kushariProposalsCardDuration } from "./films/KushariProposalsCard";
 import { KushariTransactions, kushariTransactionsDuration } from "./films/KushariTransactions";
 import { KushariTransactionsCard, kushariTransactionsCardDuration } from "./films/KushariTransactionsCard";
+import { KushariWallets, kushariWalletsDuration } from "./films/KushariWallets";
+import { KushariWalletsCard, kushariWalletsCardDuration } from "./films/KushariWalletsCard";
+import { KushariCover, kushariCoverDuration } from "./films/KushariCover";
 
 export function Root() {
   return (
@@ -85,6 +88,40 @@ export function Root() {
         fps={60}
         width={960}
         height={600}
+      />
+      {/* Chapter 04 — Wallets: web film, master, card preview. */}
+      <Composition
+        id="KushariWallets"
+        component={KushariWallets}
+        durationInFrames={kushariWalletsDuration}
+        fps={60}
+        width={1920}
+        height={1200}
+      />
+      <Composition
+        id="KushariWalletsMaster"
+        component={KushariWallets}
+        durationInFrames={kushariWalletsDuration}
+        fps={60}
+        width={2880}
+        height={1800}
+      />
+      <Composition
+        id="KushariWalletsCard"
+        component={KushariWalletsCard}
+        durationInFrames={kushariWalletsCardDuration}
+        fps={60}
+        width={960}
+        height={600}
+      />
+      {/* Cover: the homepage card for the case study. */}
+      <Composition
+        id="KushariCover"
+        component={KushariCover}
+        durationInFrames={kushariCoverDuration}
+        fps={60}
+        width={1600}
+        height={1000}
       />
     </>
   );

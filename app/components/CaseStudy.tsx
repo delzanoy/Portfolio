@@ -18,6 +18,35 @@ const EarthPreview = dynamic(() => import('./telescope-src/components/Earth'), {
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
+
+/** The card's cover film over its poster: loads when first allowed to play, plays
+ *  only while on screen, and fades in once it's actually playing. */
+function CoverVideo({ src, active }: { src: string; active: boolean }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    // Once it has been allowed to play, keep the source loaded.
+    const [wanted, setWanted] = useState(active);
+    if (active && !wanted) setWanted(true);
+    const [playing, setPlaying] = useState(false);
+    useEffect(() => {
+        const v = ref.current;
+        if (!v || !wanted) return;
+        if (active) v.play().catch(() => {});
+        else v.pause();
+    }, [active, wanted]);
+    return (
+        <video
+            ref={ref}
+            src={wanted ? src : undefined}
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-hidden
+            onPlaying={() => setPlaying(true)}
+            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", playing ? "opacity-100" : "opacity-0")}
+        />
+    );
+}
 interface CaseStudyAction {
     label: string;
     onClick?: () => void;
@@ -99,6 +128,7 @@ interface CaseStudyProps {
     chips: string[];
     description: string;
     images: string[];
+    cover?: { video: string; poster: string };
     actions?: CaseStudyAction[];
     className?: string;
     note?: string;
@@ -114,6 +144,7 @@ const CaseStudy = React.memo(function CaseStudy({
     chips = ["Strategy", "Design System"],
     description = "Designing systems that help users win & businesses succeed.",
     images = [],
+    cover,
     actions,
     className,
     note,
@@ -164,7 +195,20 @@ const CaseStudy = React.memo(function CaseStudy({
     }, [glowDelay]);
     const showGlobe = isNearView && (storyPlayed || isInView);
 
-    const mainImage = images[0];
+    // The cover film plays while the card is on screen and the tab is visible, after
+    // the story has played (or once scrolled to); never for reduced motion.
+    const onScreen = useInView(rectRef, { amount: 0.3 });
+    const reduceMotion = useReducedMotion();
+    const [pageVisible, setPageVisible] = useState(true);
+    useEffect(() => {
+        if (!cover) return;
+        const vis = () => setPageVisible(document.visibilityState === 'visible');
+        document.addEventListener('visibilitychange', vis);
+        return () => document.removeEventListener('visibilitychange', vis);
+    }, [cover]);
+    const coverActive = !!cover && !reduceMotion && onScreen && pageVisible && (storyPlayed || isInView);
+
+    const mainImage = cover?.poster ?? images[0];
 
     return (
         <div
@@ -220,13 +264,16 @@ const CaseStudy = React.memo(function CaseStudy({
                             {showGlobe && <EarthPreview isPreview={true} />}
                         </div>
                     ) : mainImage ? (
-                        <ProgressiveImage
-                            src={mainImage}
-                            alt={title}
-                            className="object-cover object-left-top"
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                            priority={priority}
-                        />
+                        <>
+                            <ProgressiveImage
+                                src={mainImage}
+                                alt={title}
+                                className={cover ? "object-cover object-center" : "object-cover object-left-top"}
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                                priority={priority}
+                            />
+                            {cover && <CoverVideo src={cover.video} active={coverActive} />}
+                        </>
                     ) : (
                         <div className="w-full h-full flex items-center justify-center text-white/20">
                             No Image

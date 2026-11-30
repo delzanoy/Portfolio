@@ -14,6 +14,8 @@ const APP_H = 900;
 const HOLD_MS = 4500;
 /** The app fades to its poster (the run's first frame) before reloading. */
 const FADE_MS = 500;
+/** On screen this long before a run starts, so scrolling past doesn't start one. */
+const SETTLE_MS = 700;
 
 type Status =
     | { kind: 'loading' }
@@ -50,6 +52,7 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const [near, setNear] = useState(false);
     const [inView, setInView] = useState(false);
+    const restartRef = useRef<() => void>(() => {});
     const [pageVisible, setPageVisible] = useState(true);
     const [scale, setScale] = useState(1);
     const [run, setRun] = useState(0);
@@ -89,7 +92,12 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
         const el = frameRef.current;
         if (!el) return;
         const nearIO = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '600px 0px' });
-        const viewIO = new IntersectionObserver(([e]) => setInView(e.intersectionRatio >= 0.6), { threshold: [0, 0.6, 1] });
+        const viewIO = new IntersectionObserver(([e]) => {
+            setInView(e.intersectionRatio >= 0.6);
+            // A run that leaves the screen entirely starts over, ready to play
+            // from the top when the reader comes back.
+            if (!e.isIntersecting && playingRef.current) restartRef.current();
+        }, { threshold: [0, 0.6, 1] });
         nearIO.observe(el);
         viewIO.observe(el);
         const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / APP_W));
@@ -130,13 +138,15 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
         return () => window.removeEventListener('message', onMessage);
     }, [releaseFocus, script]);
 
-    // Every run, the first and each loop or replay, starts once the frame is in view.
+    // Every run, the first and each loop or replay, starts once the frame has
+    // settled in view: scrolling past it, or jumping to a later chapter, doesn't.
     useEffect(() => {
-        if (status.kind !== 'ready') return;
-        if (inView && (run > 0 || !autoStarted.current)) {
+        if (status.kind !== 'ready' || !inView || !(run > 0 || !autoStarted.current)) return;
+        const t = setTimeout(() => {
             autoStarted.current = true;
             send('play');
-        }
+        }, SETTLE_MS);
+        return () => clearTimeout(t);
     }, [status.kind, inView, run, send]);
 
     // Fade to the poster (the run's first frame), then reload the app for a clean run.
@@ -145,6 +155,8 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
         setStatus({ kind: 'loading' });
         setTimeout(() => setRun((r) => r + 1), FADE_MS);
     }, []);
+
+    useEffect(() => { restartRef.current = restart; }, [restart]);
 
     const replay = () => {
         track('autopilot-replay', { script });

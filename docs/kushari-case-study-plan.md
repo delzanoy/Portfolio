@@ -1,6 +1,6 @@
 # Kushari case study — plan
 
-Status: chapters 01 (Onboarding), 02 (Proposals) and 04 (Transactions) built: live autopilot embed plus film each. 03 (Wallets) is next. Four chapters in all. v1 and V2 are kept as preview pages.
+Status: all four chapters built (01 Onboarding, 02 Proposals, 03 Transactions, 04 Wallets): live autopilot embed plus film each. Four chapters in all. v1 and V2 are kept as preview pages.
 
 ## 1. What v1 has, and what carries over
 
@@ -15,7 +15,7 @@ v1 is a long read (about 1,200 lines of JSX). It argues well but makes the reade
 | Design principles (4) | Kept, one line each |
 | Whale video + mission line | Kept as the hero line: *"Not a wallet, not a custody provider, but the operating system for crypto finance teams."* |
 | Roles / governance table | Moves into chapter 02 (Proposals), where roles matter |
-| Proposals, Wallets, Transactions + their exhibits | Chapters 02, 03, 04. Each exhibit line stays as that chapter's closing statement |
+| Proposals, Transactions, Wallets + their exhibits | Chapters 02, 03, 04. Each exhibit line stays as that chapter's closing statement |
 
 ## 2. Structure: touchpoints in the order a user meets them
 
@@ -24,10 +24,12 @@ v1 is a long read (about 1,200 lines of JSX). It argues well but makes the reade
 3. **Touchpoints.** Each chapter gets one hero film, two or three loop tiles, and one exhibit line.
    - **01 Onboarding** (built)
    - **02 Proposals** (built): Needs approval → sign with 2FA → Ready to execute → executed, and a rejection into Discarded. "Approve and execute" folded into this chapter. Moved ahead of Wallets: the workflow is the product's core.
-   - 03 Wallets (MPC Vault, Gnosis Safe, Tracked)
-   - **04 Transactions** (built): read the ledger, open a sent payment's approval trail, reclassify it, find it by search, export CSV
+   - **03 Transactions** (built): read the ledger, open a sent payment's approval trail, reclassify it, find it by search, export CSV
+   - **04 Wallets** (built): vaults and safes, tracked beneath; the snapshot (proposed, available, total); deposit and send; previews of proposals, assets, transactions; the policy (approvers and threshold, limits), changed in place to 4 of 6 and $10,000; a tracked wallet, only watched
 4. **System**: tokens and components, linking to `/designsystem/tokens`
 5. **Close**: what I'd do next, and contact
+
+Cover: the homepage card plays `public/media/kushari/cover.mp4` (Remotion `KushariCover`, 16s loop cut from all three takes, alternating shot styles: flat push on your name on the identity card, isometric coin, flat pan down the sidebar to your avatar, isometric Transfer proposed, flat pan across who has signed, isometric Security Audit, and a pull-back from the Security Audit tags to the whole app). Its poster `cover.jpg` is the name frame and the card's glow source. It loads once the card may play, plays only on screen, never for reduced motion.
 
 Home: replaces V2 as the homepage case study. V2 is kept at `/preview/kushari-v2`, and v1 stays at `/preview/kushari-v1`.
 
@@ -40,7 +42,7 @@ How it works in the app (`~/kushari-next`: `OnboardingShell.tsx`, `AvatarForge` 
 | A. Enter | The app shrinks to 0.92 scale with rounded corners and a blur behind it (spring 300/32) | The product stays visible: you're setting up the room you're about to walk into, not a separate wizard |
 | B. Identity | "Set your identity": pick a preset, drag or add pins on the mesh gradient, type your name, Save. The card morphs into a coin and flips into your avatar (about 1.4s) | Signers recognise each other in the approval queue. A generated avatar means there are never grey placeholder circles |
 | C. Workspace | The name input sits exactly where the workspace switcher lives. The tooltip travels there (`layoutId` spring 240/28). Skip is allowed | The product teaches where things are by putting them there |
-| D. Wallets gallery | Three cards: MPC Vault, Gnosis Safe, Tracked Wallet. "Finish Tour" | Sets up chapter 03 (Wallets): two custody models (MPC Vault, Gnosis Safe) plus watch-only tracked wallets |
+| D. Wallets gallery | Three cards: MPC Vault, Gnosis Safe, Tracked Wallet. "Finish Tour" | Sets up chapter 04 (Wallets): two custody models (MPC Vault, Gnosis Safe) plus watch-only tracked wallets |
 | E. Payoff | The app scales back. Your avatar and workspace name are now in the sidebar | Everything you just made is in the product, instantly |
 
 **Exhibit line (draft):** *"Onboarding asks two things, who you are and what your team is called, then shows you where the treasury will live."*
@@ -68,7 +70,7 @@ Changes in `kushari-next` for this (real product behaviour, not demo-only):
 - The review uses the wallet's real threshold and signers (viewers excluded, named from the team as in Send tokens), resolves the recipient from the address book, shows the proposer's note, and shows Execute for ready proposals. Send tokens no longer counts viewers as approvers.
 - Demo build only: real public figures in the sample data become fictional names (`scripts/demo-names.mjs`); the build fails if any are left.
 
-## 3c. Chapter 04: Transactions
+## 3c. Chapter 03: Transactions
 
 Starts on View all (`/transactions/view-all`). About 33s.
 
@@ -83,6 +85,23 @@ Starts on View all (`/transactions/view-all`). About 33s.
 All 88 sample transactions are already classified, so the run reclassifies one rather than filling a blank. Changes in `kushari-next`: capture hooks only, plus Export doesn't download a file while the autopilot plays (a visitor watching shouldn't get a CSV); it downloads normally once they take over.
 
 Card: launch-style cut like Proposals (shared `video/src/LaunchCut.tsx`), ending on a slow pan down the Type column so Received, Sent and Interacted register.
+
+## 3d. Chapter 04: Wallets
+
+Starts on Wallets (`/wallets`). About 70s.
+
+| Beat | What happens in the run | Design point (to confirm in your words) |
+|---|---|---|
+| A. Two ways to operate | The cursor reads Vaults (MPC), rests on Advertising, then the Gnosis Safe | Two custody models, one operating model |
+| B. Watch only | Over Tracked Wallets | Watched wallets live alongside, apart |
+| C. The snapshot | Opens Advertising: Proposed, Available, Total | Money promised to a proposal isn't spendable |
+| D. Deposit and send | Make deposit (QR, address), closed; rests on Send tokens | Money comes in freely; it leaves only through approval |
+| E. Previews | Proposals (Ready to execute), Assets, Transactions | A wallet's whole story on one page |
+| F. The policy | Policy tab: "Requires 3 of 6 approvers", a glide across the approvers, then Limit per transaction ($5,000), Network limits, Asset limits (blocked OKB, FIL, NEAR) | Who must sign, how many, and within what limits: the rule lives with the money |
+| G. Change the rule | Edits the approval policy: Threshold 3 → 4, Update ("Requires 4 of 6 approvers"); edits the limit, $5,000 → $10,000, Update | The rule is changed in place, where it applies |
+| H. A tracked wallet | Back to Wallets, opens Operations (tracked): its Total only (nothing is proposed from it), Make deposit, Assets and Transactions | Watching is not operating |
+
+Changes in `kushari-next`: a wallet's own proposals and transactions are now priced (they carried asset ids only, so Proposed read $0.00 and Outgoing showed $0.00). Assets that migrated to a new token (MATIC → POL, MKR → SKY) are priced through their successor at the swap rate. A tracked wallet's snapshot shows Total only: nothing is proposed from it, so Proposed and Available don't apply. Updating the approval policy now keeps the new threshold and approvers (before, Update closed the editor and the view went back to the original rule). Plus capture hooks, and `clear()` in the autopilot runner for retyping a field.
 
 ## 4. Fix in `kushari-next` before recording
 
@@ -138,6 +157,8 @@ Instead of a film, the real Kushari app runs inside the case study while a scrip
 - no waiting for Render's free tier to wake up
 
 **Looping.** A finished run holds for 4.5s, fades to its poster (the run's first frame), reloads and plays again, only while the chapter is on screen and the tab is visible. Off screen it waits. Once the visitor takes over, it never loops again. Analytics count the first start and finish only, not each loop.
+
+**Layout.** Touchpoints is a chapter list with one preview stage beside it (each chapter's card cut in turn, progress under its row); every chapter follows below in order, and the list jumps to one. A run starts only after its frame has been in view for 0.7s, so scrolling past or jumping over a chapter doesn't start it, and a run that leaves the screen entirely resets to play from the top on return.
 
 **Honest naming.** It's a scripted autopilot, not a live AI model. A real model running in the browser would be slow and unpredictable, and it would need an API key in a public site. Label it "Autopilot" or "Guided demo".
 

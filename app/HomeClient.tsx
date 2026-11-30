@@ -411,6 +411,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
                     description={cs.description}
                     note={cs.note}
                     images={cs.images}
+                    cover={cs.cover}
                     tooltip={cs.tooltip}
                     priority={cs.priority}
                     className="max-w-full min-[1360px]:max-w-[664px]"

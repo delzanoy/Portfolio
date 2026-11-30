@@ -2,7 +2,7 @@ import manifest from "../../public/takes/kushari-transactions/manifest.json";
 import { LaunchCut, launchCutDuration, type Beat } from "../LaunchCut";
 import { markFrame, type TakeManifest } from "../Take";
 
-// Card preview for Chapter 04, cut like the Proposals card: the columns, the
+// Card preview for Chapter 03, cut like the Proposals card: the columns, the
 // approval trail, the reclassification, the search and Export, each one slow
 // move. It ends on a slow pan down the Type column of the full list, so
 // Received, Sent and Interacted register.

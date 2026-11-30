@@ -13,9 +13,13 @@ const ease = Easing.bezier(0.45, 0, 0.55, 1);
 
 export type Region = { x: number; y: number; width: number };
 
-export type Beat =
+/** Which recorded take a beat is cut from. */
+export type Source = { dir: string; take: TakeManifest };
+
+export type Beat = (
   | { kind: "flat"; at: number; length: number; from: Region; to: Region; hold?: boolean }
-  | { kind: "iso"; at: number; length: number; keys: (length: number) => MacroKey[] };
+  | { kind: "iso"; at: number; length: number; keys: (length: number) => MacroKey[] }
+) & { src?: Source };
 
 const startsOf = (beats: Beat[]) =>
   beats.reduce<number[]>((acc, b, i) => {
@@ -84,23 +88,28 @@ function Fade({ first, last, length, children }: { first: boolean; last: boolean
   return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>;
 }
 
-export function LaunchCut({ dir, take, beats }: { dir: string; take: TakeManifest; beats: Beat[] }) {
+/** Beats come from `dir`/`take` unless a beat names its own source. */
+export function LaunchCut({ dir, take, beats }: { dir?: string; take?: TakeManifest; beats: Beat[] }) {
   const starts = startsOf(beats);
   return (
     <AbsoluteFill style={{ backgroundColor: "#030303" }}>
-      {beats.map((b, i) => (
-        <Sequence key={i} from={starts[i]} durationInFrames={b.length}>
-          <Fade first={i === 0} last={i === beats.length - 1} length={b.length}>
-            {b.kind === "flat" ? (
-              <Flat dir={dir} take={take} at={b.at} from={b.from} to={b.to} length={b.length} hold={b.hold} />
-            ) : (
-              <IsometricMacro keys={b.keys(b.length)} look={{ fadeIn: 0, fadeOut: 0 }}>
-                <Take dir={dir} manifest={take} from={b.at} />
-              </IsometricMacro>
-            )}
-          </Fade>
-        </Sequence>
-      ))}
+      {beats.map((b, i) => {
+        const src = b.src ?? (dir && take ? { dir, take } : null);
+        if (!src) throw new Error(`LaunchCut: beat ${i} has no take`);
+        return (
+          <Sequence key={i} from={starts[i]} durationInFrames={b.length}>
+            <Fade first={i === 0} last={i === beats.length - 1} length={b.length}>
+              {b.kind === "flat" ? (
+                <Flat dir={src.dir} take={src.take} at={b.at} from={b.from} to={b.to} length={b.length} hold={b.hold} />
+              ) : (
+                <IsometricMacro keys={b.keys(b.length)} look={{ fadeIn: 0, fadeOut: 0 }}>
+                  <Take dir={src.dir} manifest={src.take} from={b.at} />
+                </IsometricMacro>
+              )}
+            </Fade>
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 }

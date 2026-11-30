@@ -1,8 +1,7 @@
 'use client';
 
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AnimatePresence, LayoutGroup, m } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import type { Tweet } from 'react-tweet/api';
 import type { CaseStudyData } from '../data/caseStudies';
 import KushariLiveDemo from './case-study-components/KushariLiveDemo';
@@ -26,16 +25,16 @@ const principles = [
     { name: 'Ship to learn', line: 'Working prototypes to test flows before polish.' },
 ];
 
-// Touchpoints: a grid of small cards, three to a row, each a preview and one line.
-// One chapter is open at a time, beneath the grid; Onboarding is open to start.
-// Chapters without a poster are still being recorded.
+// Touchpoints: the chapters as a list, with one preview stage beside it that plays
+// each chapter's card cut in turn. Below them, every chapter in order; the list
+// jumps to one. Chapters without a poster are still being recorded.
 type Chapter = { n: string; name: string; line: string; poster?: string; preview?: string };
 
 const chapters: Chapter[] = [
     { n: '01', name: 'Onboarding', line: 'Who you are, what your team is called, where the treasury lives.', poster: '/media/kushari/onboarding-card.jpg', preview: '/media/kushari/onboarding-card.mp4' },
     { n: '02', name: 'Proposals', line: 'Proposals make the treasury’s future state reviewable before it becomes irreversible.', poster: '/media/kushari/proposals-card.jpg', preview: '/media/kushari/proposals-card.mp4' },
-    { n: '03', name: 'Wallets', line: 'Two custody models, one operating model: propose, review, approve, execute.' },
-    { n: '04', name: 'Transactions', line: 'A transaction history finance can read in its own language, not a block explorer.', poster: '/media/kushari/transactions-card.jpg', preview: '/media/kushari/transactions-card.mp4' },
+    { n: '03', name: 'Transactions', line: 'A transaction history finance can read in its own language, not a block explorer.', poster: '/media/kushari/transactions-card.jpg', preview: '/media/kushari/transactions-card.mp4' },
+    { n: '04', name: 'Wallets', line: 'Two custody models, one operating model, and a policy on every wallet.', poster: '/media/kushari/wallets-card.jpg', preview: '/media/kushari/wallets-card.mp4' },
 ];
 
 type Beat = { name: string; what: string; why: string };
@@ -109,6 +108,29 @@ const transactionBeats: Beat[] = [
     },
 ];
 
+const walletBeats: Beat[] = [
+    {
+        name: 'Two ways to operate',
+        what: 'MPC Vaults sign by threshold; Gnosis Safes bring an existing multisig. Both sit side by side, tracked wallets beneath.',
+        why: 'Two custody models, one operating model.',
+    },
+    {
+        name: 'The snapshot',
+        what: 'A wallet opens on what is proposed, what is available and the total. Make deposit shows the address; Send tokens starts a proposal. Below, its proposals, assets and transactions.',
+        why: 'Money already promised to a proposal is not money you can spend.',
+    },
+    {
+        name: 'The policy',
+        what: 'Who must sign and how many, the limit per transaction, the networks and assets allowed. Changed in place: four of six approvers, $10,000 a transaction.',
+        why: 'The rule lives with the money it guards.',
+    },
+    {
+        name: 'Watch only',
+        what: 'A tracked wallet shows its total, assets and transactions: nothing proposed, no policy, no sending.',
+        why: 'Watching is not operating.',
+    },
+];
+
 // Chapters with a live autopilot embed and a film of the same run.
 type LiveChapter = {
     statement: string;
@@ -138,7 +160,7 @@ const liveChapters: Record<string, LiveChapter> = {
         label: 'Kushari proposals: propose a transfer, approve, execute and reject, played by autopilot in the real app',
         beats: proposalBeats,
     },
-    '04': {
+    '03': {
         statement: 'A transaction history finance can read in its own language, not a block explorer.',
         script: 'transactions',
         path: '/kushari-app/transactions/view-all/index.html',
@@ -146,6 +168,15 @@ const liveChapters: Record<string, LiveChapter> = {
         poster: '/media/kushari/transactions-poster.jpg',
         label: 'Kushari transactions: read the ledger, open a payment, reclassify it, search and export, played by autopilot in the real app',
         beats: transactionBeats,
+    },
+    '04': {
+        statement: 'Two custody models, one operating model, and a policy on every wallet: who signs, how many, and how much.',
+        script: 'wallets',
+        path: '/kushari-app/wallets/index.html',
+        film: '/media/kushari/wallets-film.mp4',
+        poster: '/media/kushari/wallets-poster.jpg',
+        label: 'Kushari wallets: vaults, safes and tracked wallets, a wallet snapshot, deposit, previews and a tracked wallet, played by autopilot in the real app',
+        beats: walletBeats,
     },
 };
 
@@ -168,8 +199,6 @@ function LinkOut({ href, event, children }: { href: string; event: string; child
     );
 }
 
-// The card's isometric macro loop. Plays while hovered (mouse) or while on screen
-// (touch), and not while its own chapter is open below, which already plays it.
 const reducedQuery = '(prefers-reduced-motion: reduce)';
 // Past the loop's fade from black, so the poster hands over to a lit frame.
 const PREVIEW_START = 0.3;
@@ -186,24 +215,29 @@ function useReducedMotion() {
     );
 }
 
-// Card previews play one at a time, in order: when one reaches its end, the next
-// starts, and after the last it comes back round. Each shows its progress.
-function CardPreview({ poster, preview, active, onEnded }: { poster: string; preview?: string; active: boolean; onEnded: () => void }) {
+// One chapter's card cut on the stage. Shown layers crossfade; only the playing
+// one runs, and its progress fills the bar on that chapter's row in the list.
+function StageLayer({ chapter, shown, playing, onEnded, bar }: {
+    chapter: Chapter;
+    shown: boolean;
+    playing: boolean;
+    onEnded: () => void;
+    bar: () => HTMLElement | null;
+}) {
     const videoRef = useRef<HTMLVideoElement>(null);
-    const barRef = useRef<HTMLSpanElement>(null);
     const [started, setStarted] = useState(false);
 
     useEffect(() => {
         const v = videoRef.current;
-        if (!v || !active) return;
+        if (!v || !playing) return;
         if (v.ended || v.currentTime < PREVIEW_START) v.currentTime = PREVIEW_START;
         v.play().catch(() => {});
         let raf = 0;
         const tick = () => {
-            const bar = barRef.current;
-            if (bar && v.duration) {
+            const el = bar();
+            if (el && v.duration) {
                 const k = (v.currentTime - PREVIEW_START) / (v.duration - PREVIEW_START);
-                bar.style.transform = `scaleX(${Math.min(1, Math.max(0, k))})`;
+                el.style.transform = `scaleX(${Math.min(1, Math.max(0, k))})`;
             }
             raf = requestAnimationFrame(tick);
         };
@@ -213,68 +247,54 @@ function CardPreview({ poster, preview, active, onEnded }: { poster: string; pre
             cancelAnimationFrame(raf);
             v.pause();
         };
-    }, [active]);
+    }, [playing, bar]);
 
     const ended = () => {
         setStarted(false);
-        if (barRef.current) barRef.current.style.transform = 'scaleX(0)';
+        const el = bar();
+        if (el) el.style.transform = 'scaleX(0)';
         onEnded();
     };
 
     return (
-        <span className="relative block h-full w-full">
-            {preview && (
-                <video
-                    ref={videoRef}
-                    src={preview}
-                    muted
-                    playsInline
-                    preload={active ? 'auto' : 'none'}
-                    aria-hidden
-                    onPlaying={() => setStarted(true)}
-                    onEnded={ended}
-                    className="absolute inset-0 h-full w-full object-cover"
-                />
-            )}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-                src={poster}
-                alt=""
-                loading="lazy"
-                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${active && started ? 'opacity-0' : 'opacity-75 group-hover:opacity-100'}`}
-            />
-            {preview && (
-                <span aria-hidden className="absolute inset-x-3 bottom-3 h-[2px] overflow-hidden rounded-full bg-white/15">
-                    <span
-                        ref={barRef}
-                        className="block h-full w-full origin-left rounded-full bg-white/80"
-                        style={{ transform: 'scaleX(0)' }}
+        <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${shown ? 'opacity-100' : 'opacity-0'}`}>
+            {chapter.poster ? (
+                <>
+                    {chapter.preview && (
+                        <video
+                            ref={videoRef}
+                            src={chapter.preview}
+                            muted
+                            playsInline
+                            preload={shown ? 'auto' : 'none'}
+                            onPlaying={() => setStarted(true)}
+                            onEnded={ended}
+                            className="absolute inset-0 h-full w-full object-cover"
+                        />
+                    )}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src={chapter.poster}
+                        alt=""
+                        loading="lazy"
+                        className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${playing && started ? 'opacity-0' : 'opacity-100'}`}
                     />
+                </>
+            ) : (
+                <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="font-[var(--font-geist-mono)] text-[10px] uppercase tracking-[0.16em] text-white/30">Recording soon</span>
                 </span>
             )}
         </span>
     );
 }
 
-const lgQuery = '(min-width: 1024px)';
-function useGridColumns() {
-    return useSyncExternalStore(
-        (onChange) => {
-            const q = window.matchMedia(lgQuery);
-            q.addEventListener('change', onChange);
-            return () => q.removeEventListener('change', onChange);
-        },
-        () => (window.matchMedia(lgQuery).matches ? 3 : 2),
-        () => 3,
-    );
-}
-
 function UpcomingChapter({ chapter }: { chapter: Chapter }) {
     return (
-        <div className="pt-10 grid gap-6 lg:grid-cols-12 lg:items-end">
+        <section id={`chapter-${chapter.n}`} aria-labelledby={`chapter-${chapter.n}-title`} className="scroll-mt-6 grid gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-5 space-y-3">
                 <p className={label}>Chapter {chapter.n}</p>
-                <h2 className={`${heading} text-3xl md:text-4xl`}>{chapter.name}</h2>
+                <h2 id={`chapter-${chapter.n}-title`} className={`${heading} text-3xl md:text-4xl`}>{chapter.name}</h2>
             </div>
             <div className="lg:col-span-7 space-y-4">
                 <p className="text-lg md:text-xl leading-snug text-white/80 font-[var(--font-geist-sans)]">{chapter.line}</p>
@@ -283,14 +303,14 @@ function UpcomingChapter({ chapter }: { chapter: Chapter }) {
                 </p>
                 <LinkOut href="/kushari-app/wallets/" event="kushari-open-app">Open the app</LinkOut>
             </div>
-        </div>
+        </section>
     );
 }
 
 function LiveChapterPanel({ chapter, live }: { chapter: Chapter; live: LiveChapter }) {
-    const id = `chapter-${chapter.n}`;
+    const id = `chapter-${chapter.n}-title`;
     return (
-        <div className="space-y-10 pt-10" aria-labelledby={id}>
+        <section id={`chapter-${chapter.n}`} aria-labelledby={id} className="scroll-mt-6 space-y-10">
             <div className="space-y-3 max-w-3xl">
                 <p className={label}>Chapter {chapter.n}</p>
                 <h2 id={id} className={`${heading} text-3xl md:text-4xl`}>{chapter.name}</h2>
@@ -301,9 +321,9 @@ function LiveChapterPanel({ chapter, live }: { chapter: Chapter; live: LiveChapt
 
             <KushariLiveDemo script={live.script} path={live.path} film={live.film} poster={live.poster} label={live.label} />
 
-            <ol className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-4">
+            <ol className="grid gap-x-10 gap-y-8 sm:grid-cols-2 md:grid-cols-4">
                 {live.beats.map((b, i) => (
-                    <li key={b.name} className="bg-[#070707] p-5 space-y-3">
+                    <li key={b.name} className="space-y-3">
                         <p className="flex items-baseline gap-2">
                             <span className="font-[var(--font-geist-mono)] text-xs text-white/40">{String.fromCharCode(65 + i)}</span>
                             <span className="text-sm font-semibold text-white">{b.name}</span>
@@ -313,26 +333,26 @@ function LiveChapterPanel({ chapter, live }: { chapter: Chapter; live: LiveChapt
                     </li>
                 ))}
             </ol>
-        </div>
+        </section>
     );
 }
 
 export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
-    const [open, setOpen] = useState('01');
-    const cols = useGridColumns();
-
-    // Card previews: one plays at a time while the grid is on screen and the tab
-    // is visible; none play for reduced motion.
+    // The stage plays the card cuts one at a time, in order, while it's on screen
+    // and the tab is visible; none play for reduced motion. Pointing at a chapter
+    // puts its cut on the stage, and the sequence carries on from there.
     const previewIds = chapters.filter((c) => c.preview).map((c) => c.n);
-    const gridRef = useRef<HTMLDivElement>(null);
+    const touchRef = useRef<HTMLDivElement>(null);
+    const barRefs = useRef<Record<string, HTMLSpanElement | null>>({});
     const reduced = useReducedMotion();
-    const [gridInView, setGridInView] = useState(false);
+    const [inView, setInView] = useState(false);
     const [pageVisible, setPageVisible] = useState(true);
     const [previewIndex, setPreviewIndex] = useState(0);
+    const [pointed, setPointed] = useState<string | null>(null);
     useEffect(() => {
-        const el = gridRef.current;
+        const el = touchRef.current;
         if (!el) return;
-        const io = new IntersectionObserver(([e]) => setGridInView(e.isIntersecting), { threshold: 0.25 });
+        const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
         io.observe(el);
         const vis = () => setPageVisible(document.visibilityState === 'visible');
         document.addEventListener('visibilitychange', vis);
@@ -341,24 +361,25 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
             document.removeEventListener('visibilitychange', vis);
         };
     }, []);
-    const playingCard = !reduced && gridInView && pageVisible ? previewIds[previewIndex % previewIds.length] : null;
+    const sequenced = previewIds[previewIndex % previewIds.length];
+    const staged = pointed ?? sequenced;
+    const playing = !reduced && inView && pageVisible && staged === sequenced ? sequenced : null;
     const nextPreview = () => setPreviewIndex((i) => (i + 1) % previewIds.length);
-    const cardRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-    // The open chapter sits right after its card's row; the cards after it follow.
-    const openIndex = chapters.findIndex((c) => c.n === open);
-    const panelAfter = Math.min(chapters.length, (Math.floor(openIndex / cols) + 1) * cols) - 1;
+    const point = (n: string | null) => {
+        const i = n ? previewIds.indexOf(n) : -1;
+        if (i >= 0 && !reduced) {
+            setPreviewIndex(i);
+            setPointed(null);
+        } else {
+            setPointed(n);
+        }
+    };
+    const bars = useRef<Record<string, () => HTMLSpanElement | null>>({});
+    const barFor = (n: string) => (bars.current[n] ??= () => barRefs.current[n] ?? null);
 
-    const select = (n: string) => {
-        if (n === open) return;
-        setOpen(n);
+    const jump = (n: string) => {
         track('kushari-chapter-select', { chapter: chapters.find((c) => c.n === n)?.name ?? n });
-        // Once the old chapter has folded away, bring the chosen card to the top.
-        setTimeout(() => {
-            const top = cardRefs.current[n]?.getBoundingClientRect().top;
-            if (top !== undefined && (top < 0 || top > window.innerHeight * 0.55)) {
-                cardRefs.current[n]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        }, 560);
+        document.getElementById(`chapter-${n}`)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     };
 
     return (
@@ -413,9 +434,9 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                 {/* ── Principles ───────────────────────────────────────── */}
                 <section className="space-y-6">
                     <p className={label}>Principles</p>
-                    <div className="grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
                         {principles.map((p) => (
-                            <div key={p.name} className="bg-[#070707] p-5 space-y-2">
+                            <div key={p.name} className="space-y-2">
                                 <p className="text-sm font-semibold text-white">{p.name}</p>
                                 <p className="text-sm text-white/55 leading-relaxed">{p.line}</p>
                             </div>
@@ -426,73 +447,74 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                 {/* ── Touchpoints ───────────────────────────────────── */}
                 <section aria-label="Touchpoints" className="space-y-6">
                     <p className={label}>Touchpoints</p>
-                    <LayoutGroup>
-                        <div ref={gridRef} role="tablist" aria-label="Chapters" className="grid gap-2.5 sm:gap-3 grid-cols-2 lg:grid-cols-3">
-                            {chapters.map((c, i) => {
-                                const selected = open === c.n;
-                                return (
-                                    <Fragment key={c.n}>
-                                        <m.button
-                                            ref={(el: HTMLButtonElement | null) => { cardRefs.current[c.n] = el; }}
-                                            layout="position"
-                                            transition={{ layout: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
-                                            type="button"
-                                            role="tab"
-                                            id={`chapter-${c.n}-tab`}
-                                            aria-selected={selected}
-                                            aria-controls="chapter-panel"
-                                            onClick={() => select(c.n)}
-                                            className={`group scroll-mt-6 text-left rounded-2xl border p-2.5 transition-colors duration-300 ${selected ? 'border-white/35 bg-white/[0.05]' : 'border-white/10 hover:border-white/25'}`}
-                                        >
-                                            <span className="block overflow-hidden rounded-xl bg-black" style={{ aspectRatio: '16 / 10' }}>
-                                                {c.poster ? (
-                                                    <CardPreview poster={c.poster} preview={c.preview} active={c.n === playingCard} onEnded={nextPreview} />
-                                                ) : (
-                                                    <span className="flex h-full w-full items-center justify-center border border-dashed border-white/10 rounded-xl">
-                                                        <span className="font-[var(--font-geist-mono)] text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-white/25">Recording soon</span>
-                                                    </span>
-                                                )}
-                                            </span>
-                                            <span className="block px-1.5 pt-3 pb-1 space-y-1.5">
-                                                <span className="flex items-baseline gap-2">
-                                                    <span className="font-[var(--font-geist-mono)] text-xs text-white/40">{c.n}</span>
-                                                    <span className={`text-sm font-semibold ${selected ? 'text-white' : 'text-white/80'}`}>{c.name}</span>
-                                                </span>
-                                                <span className="block text-xs sm:text-sm text-white/55 leading-snug">{c.line}</span>
-                                            </span>
-                                        </m.button>
+                    <div ref={touchRef} className="grid gap-4 lg:gap-6 lg:grid-cols-12 lg:items-stretch">
+                        {/* The stage: on phones above the list, on desktop beside it */}
+                        <button
+                            type="button"
+                            onClick={() => jump(staged)}
+                            aria-label={`Go to chapter ${staged}, ${chapters.find((c) => c.n === staged)?.name}`}
+                            className="relative block w-full overflow-hidden rounded-2xl border border-white/10 bg-black lg:order-2 lg:col-span-7"
+                            style={{ aspectRatio: '16 / 10' }}
+                        >
+                            {chapters.map((c) => (
+                                <StageLayer
+                                    key={c.n}
+                                    chapter={c}
+                                    shown={c.n === staged}
+                                    playing={c.n === playing}
+                                    onEnded={nextPreview}
+                                    bar={barFor(c.n)}
+                                />
+                            ))}
+                        </button>
 
-                                        {/* The open chapter, spanning the row right after its card's row */}
-                                        <AnimatePresence initial={false}>
-                                            {i === panelAfter && (
-                                                <m.div
-                                                    key={open}
-                                                    id="chapter-panel"
-                                                    role="tabpanel"
-                                                    aria-labelledby={`chapter-${open}-tab`}
-                                                    style={{ gridColumn: '1 / -1' }}
-                                                    initial={{ height: 0, opacity: 0 }}
-                                                    animate={{ height: 'auto', opacity: 1 }}
-                                                    exit={{ height: 0, opacity: 0 }}
-                                                    transition={{ height: { duration: 0.5, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.3 } }}
-                                                    className="overflow-hidden"
-                                                >
-                                                    <div className="pb-8 md:pb-12">
-                                                        {liveChapters[open] ? (
-                                                            <LiveChapterPanel key={open} chapter={chapters[openIndex]} live={liveChapters[open]} />
-                                                        ) : (
-                                                            <UpcomingChapter chapter={chapters[openIndex]} />
-                                                        )}
-                                                    </div>
-                                                </m.div>
-                                            )}
-                                        </AnimatePresence>
-                                    </Fragment>
+                        <nav aria-label="Chapters" className="flex flex-col border-t border-white/10 lg:order-1 lg:col-span-5">
+                            {chapters.map((c) => {
+                                const onStage = staged === c.n;
+                                return (
+                                    <a
+                                        key={c.n}
+                                        href={`#chapter-${c.n}`}
+                                        onClick={(e) => { e.preventDefault(); jump(c.n); }}
+                                        onMouseEnter={() => point(c.n)}
+                                        onMouseLeave={() => setPointed(null)}
+                                        onFocus={() => point(c.n)}
+                                        onBlur={() => setPointed(null)}
+                                        className="group relative flex flex-1 items-start gap-4 border-b border-white/10 px-1 py-5 text-left"
+                                    >
+                                        <span className={`w-5 shrink-0 font-[var(--font-geist-mono)] text-xs pt-1 transition-colors duration-300 ${onStage ? 'text-white/70' : 'text-white/35'}`}>{c.n}</span>
+                                        <span className="block flex-1 space-y-1.5">
+                                            <span className="flex items-baseline justify-between gap-3">
+                                                <span className={`text-base md:text-lg font-semibold transition-colors duration-300 ${onStage ? 'text-white' : 'text-white/65 group-hover:text-white/90'}`}>{c.name}</span>
+                                                <ArrowDown size={14} aria-hidden className="shrink-0 self-center text-white/30 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                                            </span>
+                                            <span className={`block text-sm leading-snug transition-colors duration-300 ${onStage ? 'text-white/65' : 'text-white/45'}`}>{c.line}</span>
+                                        </span>
+                                        {/* Progress of this chapter's cut while it plays on the stage */}
+                                        <span aria-hidden className={`absolute inset-x-0 -bottom-px h-px overflow-hidden transition-opacity duration-300 ${c.n === playing ? 'opacity-100' : 'opacity-0'}`}>
+                                            <span
+                                                ref={(el) => { barRefs.current[c.n] = el; }}
+                                                className="block h-full w-full origin-left bg-white/80"
+                                                style={{ transform: 'scaleX(0)' }}
+                                            />
+                                        </span>
+                                    </a>
                                 );
                             })}
-                        </div>
-                    </LayoutGroup>
+                        </nav>
+                    </div>
                 </section>
+
+                {/* ── Chapters, in order ─────────────────────────────── */}
+                {chapters.map((c) => (
+                    <div key={c.n} className="border-t border-white/10 pt-12 md:pt-16">
+                        {liveChapters[c.n] ? (
+                            <LiveChapterPanel chapter={c} live={liveChapters[c.n]} />
+                        ) : (
+                            <UpcomingChapter chapter={c} />
+                        )}
+                    </div>
+                ))}
 
             </div>
         </article>
