@@ -2,7 +2,7 @@
 
 import Ticker from './components/Ticker';
 import AboutMe from "./components/AboutMe";
-import { useEffect, useState, Suspense, useCallback } from 'react';
+import { useEffect, useRef, useState, Suspense, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import CaseStudyDetails from "./components/CaseStudyDetails";
 import type { Tweet } from 'react-tweet/api';
@@ -13,8 +13,9 @@ import ClosingStatement from './components/ClosingStatement';
 import { LightsWhileInView } from './components/museumLights';
 import { m, AnimatePresence } from 'framer-motion';
 import { caseStudies as staticCaseStudies, type CaseStudyData } from './data/caseStudies';
+import { track } from './lib/analytics';
 
-const KushariCaseStudy = dynamic(() => import("./components/KushariCaseStudyV2"), {
+const KushariCaseStudy = dynamic(() => import("./components/KushariCaseStudyV3"), {
     loading: () => null,
     ssr: false
 });
@@ -345,9 +346,14 @@ function HomeContent({ tweetData }: HomeClientProps) {
     const [selectedCaseStudy, setSelectedCaseStudy] = useState<CaseStudyData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
+    // The card and its button both open the case study on one click; count it once.
+    const trackedOpen = useRef<string | null>(null);
+
     const openCaseStudy = useCallback((cs: CaseStudyData) => {
         setSelectedCaseStudy(cs);
         setIsModalOpen(true);
+        if (trackedOpen.current !== cs.id) track('case-study-open', { id: cs.id });
+        trackedOpen.current = cs.id;
         // Update URL
         const params = new URLSearchParams(window.location.search);
         params.set('work', cs.id);
@@ -356,6 +362,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
 
     const closeCaseStudy = useCallback(() => {
         setIsModalOpen(false);
+        trackedOpen.current = null;
         // Clear URL parameter
         router.push(pathname, { scroll: false });
     }, [pathname, router]);
@@ -371,6 +378,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
         } else {
             setIsModalOpen(false);
             setSelectedCaseStudy(null);
+            trackedOpen.current = null;
         }
     }, []);
 

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Remotion films: their own package and tooling.
+    "video/**",
+    // Built Kushari demo, copied from kushari-next.
+    "public/kushari-app/**",
   ]),
 ]);
 

@@ -1,0 +1,4 @@
+node_modules
+out
+# Raw takes are hundreds of MB of frames; re-record them with the capture script.
+public/takes
