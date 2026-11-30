@@ -4,6 +4,7 @@ import { m, useScroll, useTransform, useSpring, type MotionValue } from 'framer-
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { RevealLine } from './TextReveal';
 import Button from './Button';
+import { track } from '../lib/analytics';
 
 function EmailCopyButton() {
     const [copied, setCopied] = useState(false);
@@ -12,6 +13,7 @@ function EmailCopyButton() {
         try {
             await navigator.clipboard.writeText('delanoykunil@gmail.com');
             setCopied(true);
+            track('contact-email');
 
             // Reset label after 2 seconds
             setTimeout(() => setCopied(false), 2000);
@@ -189,10 +191,10 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 className="fixed bottom-12 left-1/2 -translate-x-1/2 z-100 flex gap-4 pointer-events-auto mix-blend-difference"
                 style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
             >
-                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://www.linkedin.com/in/delanoykunil/" target="_blank" rel="noopener noreferrer">
+                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://www.linkedin.com/in/delanoykunil/" data-umami-event="social-linkedin" target="_blank" rel="noopener noreferrer">
                     LinkedIn
                 </a>
-                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://x.com/delan0y" target="_blank" rel="noopener noreferrer">
+                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://x.com/delan0y" data-umami-event="social-x" target="_blank" rel="noopener noreferrer">
                     X
                 </a>
             </m.div>
@@ -211,6 +213,7 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 >
                     <a
                         href="https://cal.com/delanoy/30min"
+                        data-umami-event="book-call"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
@@ -233,6 +236,7 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                     <m.div variants={itemVariants}>
                         <a
                             href="https://t.me/delan0y"
+                            data-umami-event="contact-telegram"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -319,10 +323,10 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 className="flex flex-col fixed bottom-12 left-5 z-100 gap-4 mix-blend-difference"
                 style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
             >
-                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://www.linkedin.com/in/delanoykunil/" target="_blank" rel="noopener noreferrer">
+                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://www.linkedin.com/in/delanoykunil/" data-umami-event="social-linkedin" target="_blank" rel="noopener noreferrer">
                     LinkedIn
                 </a>
-                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://x.com/delan0y" target="_blank" rel="noopener noreferrer">
+                <a className="font-[var(--font-instrument)] text-white hover:opacity-70" href="https://x.com/delan0y" data-umami-event="social-x" target="_blank" rel="noopener noreferrer">
                     X
                 </a>
             </m.div>
@@ -341,6 +345,7 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 >
                     <a
                         href="https://cal.com/delanoy/30min"
+                        data-umami-event="book-call"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
@@ -364,6 +369,7 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
 
                         <a
                             href="https://t.me/delan0y"
+                            data-umami-event="contact-telegram"
                             target="_blank"
                             rel="noopener noreferrer"
                         >

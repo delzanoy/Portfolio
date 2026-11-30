@@ -69,6 +69,13 @@ export default function RootLayout({
             {children}
           </div>
         </LazyMotion>
+        {/* Umami: cookieless analytics, counted on the live domain only (see app/lib/analytics.ts) */}
+        <Script
+          src="https://cloud.umami.is/script.js"
+          data-website-id="ddc8d625-faa0-4425-b6f6-c1c2eb019595"
+          data-domains="delanoy.fyi,www.delanoy.fyi"
+          strategy="afterInteractive"
+        />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=G-2P4F6X9XB8`}
           strategy="afterInteractive"

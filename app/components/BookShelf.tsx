@@ -15,6 +15,7 @@ function ShelfImage(props: ImageProps) {
 }
 import { ArrowUpRight } from 'lucide-react';
 import Button from './Button';
+import { track } from '../lib/analytics';
 import { layoutLeaningRow, layoutPile } from './leanLayout';
 export interface Book {
     id: string;
@@ -1080,6 +1081,8 @@ const BookItem = ({
                         <p className="text-xs md:text-sm text-white/60">{book.author}</p>
                         <a
                             href={amazonLink(book)}
+                            data-umami-event="book-buy"
+                            data-umami-event-book={book.title}
                             target="_blank"
                             // An affiliate link: marked sponsored for search engines
                             rel="sponsored noopener noreferrer"
@@ -1123,7 +1126,10 @@ export default function BookShelf({ books: booksProp }: { books?: Book[] }) {
 
     // The clicked book: stays lifted until it's clicked again, or a click lands anywhere else
     const [pinnedId, setPinnedId] = useState<string | null>(null);
-    const pinFor = (id: string) => () => setPinnedId((prev) => (prev === id ? null : id));
+    const pinFor = (id: string) => () => {
+        if (pinnedId !== id) track('book-pin', { book: id });
+        setPinnedId((prev) => (prev === id ? null : id));
+    };
     useEffect(() => {
         if (!pinnedId) return;
         const onDown = (e: PointerEvent) => {
