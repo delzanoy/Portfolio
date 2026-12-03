@@ -8,6 +8,7 @@ import { KushariTransactionsCard, kushariTransactionsCardDuration } from "./film
 import { KushariWallets, kushariWalletsDuration } from "./films/KushariWallets";
 import { KushariWalletsCard, kushariWalletsCardDuration } from "./films/KushariWalletsCard";
 import { KushariCover, kushariCoverDuration } from "./films/KushariCover";
+import { KushariSocial, kushariSocialDuration, SOCIAL_W, SOCIAL_H } from "./films/KushariSocial";
 
 export function Root() {
   return (
@@ -113,6 +114,15 @@ export function Root() {
         fps={60}
         width={960}
         height={600}
+      />
+      {/* Social: the case study itself, 4:5, for LinkedIn and X. */}
+      <Composition
+        id="KushariSocial"
+        component={KushariSocial}
+        durationInFrames={kushariSocialDuration}
+        fps={60}
+        width={SOCIAL_W}
+        height={SOCIAL_H}
       />
       {/* Cover: the homepage card for the case study. */}
       <Composition

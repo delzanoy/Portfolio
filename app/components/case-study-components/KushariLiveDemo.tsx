@@ -191,6 +191,10 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
                 className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black"
                 style={{ aspectRatio: `${APP_W} / ${APP_H}` }}
             >
+                {/* Clipped inside the border with clip-path as well as overflow: Chrome
+                    doesn't always clip a scaled, fading iframe to rounded corners, and
+                    the live app then painted square corners over the border. */}
+                <div className="absolute inset-0 overflow-hidden rounded-[15px]" style={{ clipPath: 'inset(0 round 15px)' }}>
                 {/* The film: on phones it is the demo; on desktop it holds the frame until the app is ready. */}
                 {(live === false || !shown) && (
                     <video
@@ -230,6 +234,7 @@ export default function KushariLiveDemo({ script, path = '/kushari-app/wallets/i
                         style={{ width: APP_W, height: APP_H, transform: `scale(${scale})`, opacity: shown ? 1 : 0 }}
                     />
                 )}
+                </div>
             </div>
 
             {live && (

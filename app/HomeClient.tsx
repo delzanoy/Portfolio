@@ -469,7 +469,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
                     align="middle"
                     // Each line's emoji travels from its first letter to the end, writing the line
                     intro="write"
-                    // Lines land with the side lights (left at 1s, right at 2.5s)
+                    // Lines land as the beam comes up (from 0.8s)
                     delay={0.6}
                     // Fills the first screen, centred. Phone: below the name at the top.
                     // Desktop: centred in the space above the pinned name (bottom-left).

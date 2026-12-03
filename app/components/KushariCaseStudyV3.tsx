@@ -25,6 +25,40 @@ const principles = [
     { name: 'Ship to learn', line: 'Working prototypes to test flows before polish.' },
 ];
 
+// Decisions: what else was on the table, what it cost. `null` marks a line still
+// to be written; it shows as a visible blank, never as filler.
+type Decision = { title: string | null; considered: string | null; chose: string | null; why: string | null; cost: string | null };
+
+const decisions: Decision[] = [
+    {
+        title: 'How money leaves',
+        considered: 'A confirm modal on Send: check the details, click Confirm, and the money moves.',
+        chose: 'Proposals as a first-class object. Sending creates a proposal that waits for the approvers the wallet’s policy names, then executes.',
+        why: 'The risk sits before the money moves. A modal asks one person to check their own work; a proposal puts the spend in front of the people who answer for it, against the wallet’s rule.',
+        cost: 'More screens, and a user who just wants to move money meets a queue.',
+    },
+    {
+        title: 'Where the work happens',
+        considered: 'A dashboard per wallet, each shaped by its custody model.',
+        chose: 'One workspace across every wallet: one queue of proposals, one ledger of transactions, one view of assets, whatever holds the funds.',
+        why: 'Two custody models, one operating model. Finance should be able to read a payment without first knowing whether it came from an MPC Vault or a Safe.',
+        cost: 'Every wallet has to share one vocabulary.',
+    },
+    { title: null, considered: null, chose: null, why: null, cost: null },
+];
+
+// What I'd test next. `null` lines are still to be written.
+const testNext: { name: string; line: string | null; hint: string }[] = [
+    { name: 'Riskiest assumption', line: null, hint: 'the assumption the build leans on most, stated plainly' },
+    { name: 'How I’d test it', line: null, hint: 'how, and with whom (for example, five treasury operators and a prototype)' },
+    { name: 'What I suspect is wrong', line: null, hint: 'what you already suspect, and what you’d change if it were' },
+];
+
+// A line still to be written. Visible on purpose, so it can't pass for content.
+function Blank({ hint }: { hint: string }) {
+    return <span className="text-amber-200/70 italic">[ To write: {hint} ]</span>;
+}
+
 // Touchpoints: the chapters as a list, with one preview stage beside it that plays
 // each chapter's card cut in turn. Below them, every chapter in order; the list
 // jumps to one. Chapters without a poster are still being recorded.
@@ -121,7 +155,7 @@ const walletBeats: Beat[] = [
     },
     {
         name: 'The policy',
-        what: 'Who must sign and how many, the limit per transaction, the networks and assets allowed. Changed in place: four of six approvers, $10,000 a transaction.',
+        what: 'Who must sign and how many, the limit per transaction, the networks and assets allowed. An admin changes it in place: four of six approvers, $10,000 a transaction. A treasury manager can only propose a change; approvers and compliance can’t make one.',
         why: 'The rule lives with the money it guards.',
     },
     {
@@ -257,7 +291,9 @@ function StageLayer({ chapter, shown, playing, onEnded, bar }: {
     };
 
     return (
-        <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${shown ? 'opacity-100' : 'opacity-0'}`}>
+        // Clipped inside the stage's border: Chrome doesn't always clip fading video
+        // layers to the parent's rounded corners.
+        <span aria-hidden className={`absolute inset-0 overflow-hidden rounded-[15px] transition-opacity duration-500 ${shown ? 'opacity-100' : 'opacity-0'}`} style={{ clipPath: 'inset(0 round 15px)' }}>
             {chapter.poster ? (
                 <>
                     {chapter.preview && (
@@ -421,6 +457,25 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                             Crypto treasury work is fragmented across wallets, spreadsheets and chats. Approvals are slow and
                             error-prone, and non-technical stakeholders can&apos;t trust what they can&apos;t audit.
                         </p>
+                        <div className="space-y-3 pt-4">
+                            <p className={label}>What I set out to find out</p>
+                            <p className={body}>
+                                At{' '}
+                                <a
+                                    href="https://koshance.com/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    data-umami-event="kushari-koshance"
+                                    className="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white/70 transition-colors"
+                                >
+                                    Koshance
+                                </a>
+                                , the founders skipped interviews, and the product never launched. So Kushari started
+                                from one question: what would a finance team actually need to see before they trust a spend? The
+                                answer was not a better send flow but a review step, because the risk sits before the money moves,
+                                not after.
+                            </p>
+                        </div>
                     </div>
                     <div className="space-y-4">
                         <p className={label}>For</p>
@@ -439,6 +494,34 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                             <div key={p.name} className="space-y-2">
                                 <p className="text-sm font-semibold text-white">{p.name}</p>
                                 <p className="text-sm text-white/55 leading-relaxed">{p.line}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* ── Decisions ─────────────────────────────────────── */}
+                <section className="space-y-6">
+                    <p className={label}>Decisions</p>
+                    <div className="grid gap-x-10 gap-y-12 md:grid-cols-3">
+                        {decisions.map((d, i) => (
+                            <div key={i} className="space-y-4">
+                                <p className="flex items-baseline gap-2">
+                                    <span className="font-[var(--font-geist-mono)] text-xs text-white/40">{String(i + 1).padStart(2, '0')}</span>
+                                    <span className="text-sm font-semibold text-white">{d.title ?? <Blank hint="a decision you’d now make differently" />}</span>
+                                </p>
+                                <dl className="space-y-3 text-sm leading-relaxed">
+                                    {([
+                                        ['Considered', d.considered],
+                                        ['Chose', d.chose],
+                                        ['Why', d.why],
+                                        ['Cost', d.cost],
+                                    ] as const).map(([k, v]) => (
+                                        <div key={k} className="space-y-1">
+                                            <dt className={label}>{k}</dt>
+                                            <dd className={k === 'Cost' ? 'text-white/85' : 'text-white/60'}>{v ?? <Blank hint={k.toLowerCase()} />}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
                             </div>
                         ))}
                     </div>
@@ -515,6 +598,26 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                         )}
                     </div>
                 ))}
+
+                {/* ── What I'd test next ─────────────────────────────── */}
+                <section aria-labelledby="test-next-title" className="space-y-10 border-t border-white/10 pt-12 md:pt-16">
+                    <h2 id="test-next-title" className={`${heading} text-3xl md:text-4xl`}>What I&apos;d test next</h2>
+                    <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
+                        {testNext.map((t) => (
+                            <div key={t.name} className="space-y-2">
+                                <p className="text-sm font-semibold text-white">{t.name}</p>
+                                <p className="text-sm text-white/65 leading-relaxed">{t.line ?? <Blank hint={t.hint} />}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="mr-2 text-sm text-white/55">Talk it through with me:</p>
+                        <LinkOut href="https://cal.com/delanoy/30min" event="kushari-book-call">Book a call</LinkOut>
+                        <LinkOut href="https://www.linkedin.com/in/delanoykunil/" event="kushari-linkedin">LinkedIn</LinkOut>
+                        <LinkOut href="https://delanoy.com" event="kushari-portfolio">delanoy.com</LinkOut>
+                        <span className="text-sm"><Blank hint="email, if you want one here" /></span>
+                    </div>
+                </section>
 
             </div>
         </article>

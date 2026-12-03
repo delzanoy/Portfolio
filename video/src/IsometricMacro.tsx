@@ -45,12 +45,12 @@ function camera(frame: number, keys: MacroKey[]) {
   return keys[keys.length - 1];
 }
 
-function Plane({ keys, look, children }: { keys: MacroKey[]; look: Required<MacroLook>; children: React.ReactNode }) {
+function Plane({ keys, look, plane, children }: { keys: MacroKey[]; look: Required<MacroLook>; plane: { width: number; height: number }; children: React.ReactNode }) {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const cam = camera(frame, keys);
-  const w = APP_W * cam.zoom;
-  const h = APP_H * cam.zoom;
+  const w = plane.width * cam.zoom;
+  const h = plane.height * cam.zoom;
   const ox = cam.x * cam.zoom;
   const oy = cam.y * cam.zoom;
   return (
@@ -79,10 +79,13 @@ function Plane({ keys, look, children }: { keys: MacroKey[]; look: Required<Macr
 export function IsometricMacro({
   keys,
   look: lookIn = {},
+  plane = { width: APP_W, height: APP_H },
   children,
 }: {
   keys: MacroKey[];
   look?: MacroLook;
+  /** Size of what lies on the plane, in its own CSS pixels (the app by default). */
+  plane?: { width: number; height: number };
   children: React.ReactNode;
 }) {
   const frame = useCurrentFrame();
@@ -119,12 +122,12 @@ export function IsometricMacro({
   return (
     <AbsoluteFill style={{ backgroundColor: "#030303" }}>
       <AbsoluteFill style={{ opacity: fade }}>
-        <Plane keys={keys} look={look}>{children}</Plane>
+        <Plane keys={keys} look={look} plane={plane}>{children}</Plane>
         <AbsoluteFill style={{ filter: `blur(${look.maxBlur * 0.4}px)`, WebkitMaskImage: mask(0), maskImage: mask(0) }}>
-          <Plane keys={keys} look={look}>{children}</Plane>
+          <Plane keys={keys} look={look} plane={plane}>{children}</Plane>
         </AbsoluteFill>
         <AbsoluteFill style={{ filter: `blur(${look.maxBlur}px)`, WebkitMaskImage: mask(0.12), maskImage: mask(0.12) }}>
-          <Plane keys={keys} look={look}>{children}</Plane>
+          <Plane keys={keys} look={look} plane={plane}>{children}</Plane>
         </AbsoluteFill>
       </AbsoluteFill>
 

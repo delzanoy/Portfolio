@@ -7,6 +7,7 @@
 import { chromium } from "playwright";
 import { mkdirSync, rmSync, writeFileSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
+import { standInCaret } from "./caret.mjs";
 
 const [url, outDir, slowArg] = process.argv.slice(2);
 const SLOW = Number(slowArg ?? 0.25);
@@ -36,6 +37,8 @@ await context.addInitScript((S) => {
   const si = window.setInterval.bind(window);
   window.setInterval = (fn, ms = 0, ...a) => si(fn, ms / S, ...a);
 }, SLOW);
+// The native caret blinks on a system timer the slowed clock misses; draw one that doesn't.
+await context.addInitScript(standInCaret);
 
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);

@@ -16,6 +16,8 @@
     "render:cover": "remotion render KushariCover out/kushari-cover.mp4 --crf=26 --x264-preset=slow && remotion still KushariCover out/kushari-cover.jpg --frame=130 --jpeg-quality=86",
     "record:wallets": "node capture/record.mjs 'http://localhost:4174/kushari-app/wallets/?autopilot=wallets' public/takes/kushari-wallets 0.125",
     "render:wallets": "remotion render KushariWallets out/kushari-wallets.mp4 --crf=24 --x264-preset=slow && remotion still KushariWallets out/kushari-wallets-poster.jpg --frame=0 --jpeg-quality=88",
+    "capture:social": "node capture/case-study-stills.mjs",
+    "render:social": "remotion render KushariSocial out/kushari-social.mp4 --crf=18 --x264-preset=slow --pixel-format=yuv420p",
     "render:wallets-card": "remotion render KushariWalletsCard out/kushari-wallets-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariWalletsCard out/kushari-wallets-card.jpg --frame=160 --jpeg-quality=85"
   },
   "dependencies": {

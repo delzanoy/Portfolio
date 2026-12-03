@@ -98,10 +98,21 @@ Starts on Wallets (`/wallets`). About 70s.
 | D. Deposit and send | Make deposit (QR, address), closed; rests on Send tokens | Money comes in freely; it leaves only through approval |
 | E. Previews | Proposals (Ready to execute), Assets, Transactions | A wallet's whole story on one page |
 | F. The policy | Policy tab: "Requires 3 of 6 approvers", a glide across the approvers, then Limit per transaction ($5,000), Network limits, Asset limits (blocked OKB, FIL, NEAR) | Who must sign, how many, and within what limits: the rule lives with the money |
-| G. Change the rule | Edits the approval policy: Threshold 3 → 4, Update ("Requires 4 of 6 approvers"); edits the limit, $5,000 → $10,000, Update | The rule is changed in place, where it applies |
+| G. Change the rule | As an admin, edits the approval policy: Threshold 3 → 4, Update ("Requires 4 of 6 approvers"); edits the limit, $5,000 → $10,000, Update | The rule is changed in place, where it applies |
 | H. A tracked wallet | Back to Wallets, opens Operations (tracked): its Total only (nothing is proposed from it), Make deposit, Assets and Transactions | Watching is not operating |
 
 Changes in `kushari-next`: a wallet's own proposals and transactions are now priced (they carried asset ids only, so Proposed read $0.00 and Outgoing showed $0.00). Assets that migrated to a new token (MATIC → POL, MKR → SKY) are priced through their successor at the swap rate. A tracked wallet's snapshot shows Total only: nothing is proposed from it, so Proposed and Available don't apply. Updating the approval policy now keeps the new threshold and approvers (before, Update closed the editor and the view went back to the original rule). Plus capture hooks, and `clear()` in the autopilot runner for retyping a field.
+
+### Roles (the reference, from v1)
+
+| Role | What it does |
+|---|---|
+| Treasury Manager | Operates the treasury; can propose transactions and policy changes, subject to approval |
+| Approver/Signer | Reviews, approves and signs; cannot change policies |
+| Admin | Owns configuration: users and roles, thresholds, networks and tokens, policy templates |
+| Compliance/Finance | Audits and exports; read access to policies, transactions and logs; cannot approve or sign |
+
+Policy changes: MPC vaults, applied by admins; Gnosis Safe, approved by the Safe's own threshold. The app covers all four through its access levels: Admin; Approver (signers on a Safe); read-only access for Compliance/Finance; and proposing, which any member can do, for the Treasury Manager. The demo user is an Admin, so Chapter 04's change is within the rule.
 
 ## 4. Fix in `kushari-next` before recording
 
