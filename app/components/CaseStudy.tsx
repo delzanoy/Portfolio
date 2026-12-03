@@ -21,21 +21,20 @@ function cn(...inputs: ClassValue[]) {
 
 /** The card's cover film over its poster: loads when first allowed to play, plays
  *  only while on screen, and fades in once it's actually playing. */
-function CoverVideo({ src, active }: { src: string; active: boolean }) {
-    const ref = useRef<HTMLVideoElement>(null);
+function CoverVideo({ src, active, videoRef }: { src: string; active: boolean; videoRef: React.RefObject<HTMLVideoElement | null> }) {
     // Once it has been allowed to play, keep the source loaded.
     const [wanted, setWanted] = useState(active);
     if (active && !wanted) setWanted(true);
     const [playing, setPlaying] = useState(false);
     useEffect(() => {
-        const v = ref.current;
+        const v = videoRef.current;
         if (!v || !wanted) return;
         if (active) v.play().catch(() => {});
         else v.pause();
-    }, [active, wanted]);
+    }, [active, wanted, videoRef]);
     return (
         <video
-            ref={ref}
+            ref={videoRef}
             src={wanted ? src : undefined}
             muted
             loop
@@ -47,6 +46,89 @@ function CoverVideo({ src, active }: { src: string; active: boolean }) {
         />
     );
 }
+
+/* ----------------------------------------
+   Screen light: the glow's picture, painted small and scaled up, so the
+   upscale does the blurring. It starts as the card's still image. While the
+   card's film plays, the light becomes the film over a steady base of the
+   still (so dark shots dim it but never put it out), and each sample is
+   blended in a little at a time: the light follows the shots the way light
+   spills off a screen, changing gently, never flickering.
+---------------------------------------- */
+const LIGHT_W = 40; // canvas pixels across; the light is never sharper than this
+const SAMPLE_MS = 66; // about 15 samples a second
+const BLEND = 0.1; // how much of each sample goes in: about a second to settle
+const FILM = 0.6; // the film's share of the light; the rest is the still
+const SOFT = 'saturate(1.5) blur(1.5px)';
+
+type Paint = (ctx: CanvasRenderingContext2D, src: CanvasImageSource, sw: number, sh: number, alpha: number) => void;
+
+/** Draws a source over a canvas, cropped to fill it, at some opacity. */
+const paintCover: Paint = (ctx, src, sw, sh, alpha) => {
+    const { width, height } = ctx.canvas;
+    const k = Math.max(width / sw, height / sh);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(src, (width - sw * k) / 2, (height - sh * k) / 2, sw * k, sh * k);
+    ctx.globalAlpha = 1;
+};
+
+function ScreenLight({ image, video, playing }: { image: string; video?: React.RefObject<HTMLVideoElement | null>; playing: boolean }) {
+    const ref = useRef<HTMLCanvasElement>(null);
+    const still = useRef<HTMLImageElement | null>(null);
+
+    // Size to the glow's shape, and start from the still image.
+    useEffect(() => {
+        const canvas = ref.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+        const img = new Image();
+        const fit = () => {
+            const r = canvas.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            canvas.width = LIGHT_W;
+            canvas.height = Math.max(8, Math.round((LIGHT_W * r.height) / r.width));
+            ctx.filter = SOFT;
+            if (img.complete && img.naturalWidth) paintCover(ctx, img, img.naturalWidth, img.naturalHeight, 1);
+        };
+        img.onload = () => {
+            still.current = img;
+            fit();
+        };
+        img.src = image;
+        const ro = new ResizeObserver(fit);
+        ro.observe(canvas);
+        return () => ro.disconnect();
+    }, [image]);
+
+    // While the film plays, let its light in.
+    useEffect(() => {
+        const canvas = ref.current;
+        const ctx = canvas?.getContext('2d');
+        const v = video?.current;
+        if (!playing || !canvas || !ctx || !v) return;
+        // Each sample is mixed here first: the still, with the film over it.
+        const mix = document.createElement('canvas');
+        const m = mix.getContext('2d');
+        if (!m) return;
+        const id = window.setInterval(() => {
+            const img = still.current;
+            if (!img || v.paused || v.readyState < 2 || !v.videoWidth) return;
+            if (mix.width !== canvas.width || mix.height !== canvas.height) {
+                mix.width = canvas.width;
+                mix.height = canvas.height;
+            }
+            m.filter = 'none';
+            paintCover(m, img, img.naturalWidth, img.naturalHeight, 1);
+            paintCover(m, v, v.videoWidth, v.videoHeight, FILM);
+            ctx.filter = SOFT;
+            paintCover(ctx, mix, mix.width, mix.height, BLEND);
+        }, SAMPLE_MS);
+        return () => window.clearInterval(id);
+    }, [playing, video]);
+
+    return <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />;
+}
+
 interface CaseStudyAction {
     label: string;
     onClick?: () => void;
@@ -69,9 +151,10 @@ export interface CardGlowOptions {
 /* ----------------------------------------
    Card glow
    Light rising from the card's top edge, as if it were lit from below the
-   fold: a heavily blurred copy of its artwork (or a plain colour), centred on
-   the top edge so half of it spills up into whatever sits above. It fades
-   out as the card scrolls into view, so the light hands over to the card.
+   fold: its artwork as light (see ScreenLight; it follows the cover film
+   while that plays), or a plain colour, centred on the top edge so half of
+   it spills up into whatever sits above. It fades out as the card scrolls
+   into view, so the light hands over to the card.
 ---------------------------------------- */
 function CardGlow({
     target,
@@ -79,7 +162,14 @@ function CardGlow({
     delay,
     color,
     className,
-}: CardGlowOptions & { target: React.RefObject<HTMLDivElement | null>; image?: string }) {
+    video,
+    playing = false,
+}: CardGlowOptions & {
+    target: React.RefObject<HTMLDivElement | null>;
+    image?: string;
+    video?: React.RefObject<HTMLVideoElement | null>;
+    playing?: boolean;
+}) {
     const reduce = useReducedMotion();
     // Comes up once the page's opening has played
     const intro = useMotionValue(0);
@@ -104,19 +194,27 @@ function CardGlow({
                 className
             )}
         >
+            {/* Soft all round: no edge of the light shows */}
             <div
                 className="absolute inset-0"
                 style={{
-                    background: image
-                        ? `center / cover no-repeat url("${image.replace(/\.webp$/, '.sm.webp')}")`
-                        : `radial-gradient(ellipse at 50% 50%, ${color ?? 'rgba(105,160,255,1)'} 0%, rgba(80,120,255,0.35) 38%, transparent 66%)`,
-                    filter: image ? 'blur(72px) saturate(1.5)' : 'blur(36px)',
-                    // Soft all round: no edge of the copy shows through the blur
                     maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 35%, transparent 100%)',
                     WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 35%, transparent 100%)',
                     opacity: image ? 0.7 : 0.62,
                 }}
-            />
+            >
+                {image ? (
+                    <ScreenLight image={image} video={video} playing={playing} />
+                ) : (
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background: `radial-gradient(ellipse at 50% 50%, ${color ?? 'rgba(105,160,255,1)'} 0%, rgba(80,120,255,0.35) 38%, transparent 66%)`,
+                            filter: 'blur(36px)',
+                        }}
+                    />
+                )}
+            </div>
         </m.div>
     );
 }
@@ -196,8 +294,11 @@ const CaseStudy = React.memo(function CaseStudy({
     const showGlobe = isNearView && (storyPlayed || isInView);
 
     // The cover film plays while the card is on screen and the tab is visible, after
-    // the story has played (or once scrolled to); never for reduced motion.
+    // the story has played (or once scrolled to); never for reduced motion. A card that
+    // lights the story from below plays while it sits just under the fold too, so its
+    // light is the film's (see ScreenLight).
     const onScreen = useInView(rectRef, { amount: 0.3 });
+    const underFold = useInView(rectRef, { margin: "0px 0px 300px 0px" });
     const reduceMotion = useReducedMotion();
     const [pageVisible, setPageVisible] = useState(true);
     useEffect(() => {
@@ -206,9 +307,10 @@ const CaseStudy = React.memo(function CaseStudy({
         document.addEventListener('visibilitychange', vis);
         return () => document.removeEventListener('visibilitychange', vis);
     }, [cover]);
-    const coverActive = !!cover && !reduceMotion && onScreen && pageVisible && (storyPlayed || isInView);
+    const coverActive = !!cover && !reduceMotion && (onScreen || (!!glow && underFold)) && pageVisible && (storyPlayed || isInView);
 
     const mainImage = cover?.poster ?? images[0];
+    const coverVideo = useRef<HTMLVideoElement>(null);
 
     return (
         <div
@@ -236,6 +338,8 @@ const CaseStudy = React.memo(function CaseStudy({
                     target={rectRef}
                     // The globe card is drawn live, not from its image
                     image={id === 'telescope' ? undefined : mainImage}
+                    video={cover ? coverVideo : undefined}
+                    playing={coverActive}
                 />
             )}
             <m.div
@@ -272,7 +376,7 @@ const CaseStudy = React.memo(function CaseStudy({
                                 sizes="(max-width: 768px) 100vw, 50vw"
                                 priority={priority}
                             />
-                            {cover && <CoverVideo src={cover.video} active={coverActive} />}
+                            {cover && <CoverVideo src={cover.video} active={coverActive} videoRef={coverVideo} />}
                         </>
                     ) : (
                         <div className="w-full h-full flex items-center justify-center text-white/20">
