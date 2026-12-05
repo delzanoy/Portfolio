@@ -47,16 +47,47 @@ const decisions: Decision[] = [
     { title: null, considered: null, chose: null, why: null, cost: null },
 ];
 
-// What I'd test next. `null` lines are still to be written.
-const testNext: { name: string; line: string | null; hint: string }[] = [
-    { name: 'Riskiest assumption', line: null, hint: 'the assumption the build leans on most, stated plainly' },
-    { name: 'How I’d test it', line: null, hint: 'how, and with whom (for example, five treasury operators and a prototype)' },
-    { name: 'What I suspect is wrong', line: null, hint: 'what you already suspect, and what you’d change if it were' },
-];
-
 // A line still to be written. Visible on purpose, so it can't pass for content.
 function Blank({ hint }: { hint: string }) {
     return <span className="text-amber-200/70 italic">[ To write: {hint} ]</span>;
+}
+
+// The sign-off from the earlier case study: the rest of the story is still in
+// the inkwell. Clicking the address copies it; a caret blinks after it.
+function WriteToMe() {
+    const [copied, setCopied] = useState(false);
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText('delanoykunil@gmail.com');
+            track('contact-email', { from: 'kushari' });
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {}
+    };
+    return (
+        <section aria-label="Get in touch" className="border-t border-white/10 pt-12 md:pt-16">
+            <p className="max-w-2xl text-[14px] leading-[1.6em] text-white/70 md:text-[15px]">
+                The rest of this story is still in the inkwell. Got thoughts, feedback, or just want to talk shop?
+                <br className="hidden md:block" />
+                {' '}I&rsquo;m all ears at{' '}
+                <button
+                    type="button"
+                    onClick={copyEmail}
+                    className="relative inline cursor-pointer border-b border-blue-400/30 font-semibold text-blue-400 transition-colors hover:border-blue-300 hover:text-blue-300"
+                >
+                    delanoykunil@gmail.com
+                    <span
+                        aria-hidden
+                        className={`pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2 whitespace-nowrap rounded bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black shadow-xl transition-all duration-200 ${copied ? 'translate-y-0 opacity-100' : 'translate-y-2.5 opacity-0'}`}
+                    >
+                        Email copied!
+                    </span>
+                </button>
+                <span role="status" className="sr-only">{copied ? 'Email copied' : ''}</span>
+                <span aria-hidden className="ml-1.5 inline-block h-[1.1em] w-[2px] translate-y-[0.2em] bg-blue-400 animate-[caret-blink_1s_steps(1)_infinite] motion-reduce:animate-none" />
+            </p>
+        </section>
+    );
 }
 
 // Touchpoints: the chapters as a list, with one preview stage beside it that plays
@@ -599,25 +630,8 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                     </div>
                 ))}
 
-                {/* ── What I'd test next ─────────────────────────────── */}
-                <section aria-labelledby="test-next-title" className="space-y-10 border-t border-white/10 pt-12 md:pt-16">
-                    <h2 id="test-next-title" className={`${heading} text-3xl md:text-4xl`}>What I&apos;d test next</h2>
-                    <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
-                        {testNext.map((t) => (
-                            <div key={t.name} className="space-y-2">
-                                <p className="text-sm font-semibold text-white">{t.name}</p>
-                                <p className="text-sm text-white/65 leading-relaxed">{t.line ?? <Blank hint={t.hint} />}</p>
-                            </div>
-                        ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="mr-2 text-sm text-white/55">Talk it through with me:</p>
-                        <LinkOut href="https://cal.com/delanoy/30min" event="kushari-book-call">Book a call</LinkOut>
-                        <LinkOut href="https://www.linkedin.com/in/delanoykunil/" event="kushari-linkedin">LinkedIn</LinkOut>
-                        <LinkOut href="https://delanoy.com" event="kushari-portfolio">delanoy.com</LinkOut>
-                        <span className="text-sm"><Blank hint="email, if you want one here" /></span>
-                    </div>
-                </section>
+                {/* ── Write to me ───────────────────────────────────── */}
+                <WriteToMe />
 
             </div>
         </article>

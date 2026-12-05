@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, HTMLMotionProps, useTransform, animate } from 'framer-motion';
 import { LucideIcon, Loader2 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import ButtonNebula from './ButtonNebula';
 
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
@@ -39,6 +40,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     }, ref) => {
 
         const buttonRef = useRef<HTMLButtonElement>(null);
+        const liftRef = useRef<HTMLSpanElement>(null);
         const rippleRef = useRef<HTMLDivElement>(null);
         const highlightRef = useRef<HTMLDivElement>(null);
 
@@ -207,7 +209,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         };
 
         const variants = {
-            primary: 'bg-blue-600 text-white hover:bg-blue-700 shadow-lg relative overflow-hidden',
+            // Its hover (a lift, light gathering, stars falling in) is ButtonNebula's
+            primary: 'bg-blue-600 text-white shadow-lg relative overflow-hidden',
             secondary: 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700 shadow-md',
             outline: 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800',
             ghost: 'text-zinc-400 hover:text-white hover:bg-white/10',
@@ -232,7 +235,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             lg: 'gap-3',
         };
 
-        return (
+        const [hovered, setHovered] = useState(false);
+
+        const button = (
             <motion.button
                 ref={(node) => {
                     buttonRef.current = node;
@@ -354,6 +359,15 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                     <div className="absolute inset-0 rounded-full border border-white/10 pointer-events-none shadow-inner" />
                 )}
 
+                {/* --- Lift (Primary only): a touch brighter, with a rim of light; ButtonNebula fades it in --- */}
+                {variant === 'primary' && (
+                    <span
+                        ref={liftRef}
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 z-0 rounded-full bg-white/10 opacity-0 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.3)]"
+                    />
+                )}
+
                 {/* --- Content Container --- */}
                 <div className={cn(
                     "flex items-center justify-center relative z-10",
@@ -386,6 +400,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                     )}
                 </div>
             </motion.button>
+        );
+
+        if (variant !== 'primary') return button;
+
+        // Primary: a wrapper its light can spill out of (the button clips its own)
+        return (
+            <span
+                className={cn('relative isolate', fullWidth ? 'flex w-full' : 'inline-flex')}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true); }}
+                onPointerLeave={() => setHovered(false)}
+            >
+                <ButtonNebula active={hovered && !disabled && !isLoading} lift={liftRef} />
+                {button}
+            </span>
         );
     }
 );

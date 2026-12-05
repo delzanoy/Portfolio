@@ -10,8 +10,10 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import BookShelf, { Book } from './components/BookShelf';
 import CareerTree from './components/CareerTree';
 import ClosingStatement from './components/ClosingStatement';
+import LightSweep from './components/LightSweep';
+import ScrollIndicator from './components/ScrollIndicator';
 import { LightsWhileInView } from './components/museumLights';
-import { m, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence, useMotionValue } from 'framer-motion';
 import { caseStudies as staticCaseStudies, type CaseStudyData } from './data/caseStudies';
 import { track } from './lib/analytics';
 
@@ -389,23 +391,20 @@ function HomeContent({ tweetData }: HomeClientProps) {
         window.scrollTo(0, 0);
     }, []);
 
-    // The first row lights up from below the fold, right under the story: the cue to scroll
-    const glowDelay = 8.4; // s, as the story's ask settles
+    // As the story's ask settles, a light sweeps up the screen (LightSweep). The bar at
+    // its foot, the cue to scroll (ScrollIndicator), keeps time by the light's clock: it
+    // comes up in the light's wake and is left there as the light goes on up
+    const storyDelay = 8.4; // s
+    const sweep = useMotionValue(0);
     const caseStudyGrid = (
         <div
             className="grid grid-cols-1 gap-8 max-w-[1360px] mx-auto mb-24 md:mb-75 min-[1360px]:grid-cols-2 px-[12px] sm:px-6 lg:px-0">
             {caseStudies.filter(cs => !cs.hidden).map((cs, i) => (
                 <CaseStudy
                     key={cs.id}
-                    glow={
-                        i < 2
-                            ? {
-                                  // The second card only sits in the first row from 1360px
-                                  delay: glowDelay + i * 0.25,
-                                  className: i === 1 ? 'hidden min-[1360px]:block' : undefined,
-                              }
-                            : undefined
-                    }
+                    // The first row sits right under the story: its globe and cover film
+                    // wait until the sweep has gone
+                    mediaDelay={i < 2 ? storyDelay + 3 : undefined}
                     title={cs.title}
                     chips={cs.chips}
                     description={cs.description}
@@ -463,24 +462,30 @@ function HomeContent({ tweetData }: HomeClientProps) {
             </Suspense>
             {/* The story fills the first screen; the background lights come on while it's on screen */}
             <LightsWhileInView>
-                <ClosingStatement
-                    emojiSet="noto"
-                    cursor="repel"
-                    align="middle"
-                    // Each line's emoji travels from its first letter to the end, writing the line
-                    intro="write"
-                    // Lines land as the beam comes up (from 0.8s)
-                    delay={0.6}
-                    // Fills the first screen, centred. Phone: below the name at the top.
-                    // Desktop: centred in the space above the pinned name (bottom-left).
-                    fold
-                    className="min-h-[100svh] pt-44 pb-24 min-[900px]:items-center min-[900px]:pt-14 min-[900px]:pb-[180px]"
-                />
+                {/* As the story settles, a light sweeps up from below and dissolves into the
+                    top; the story is seen through it as through glass */}
+                <LightSweep delay={storyDelay} progress={sweep}>
+                    <ClosingStatement
+                        emojiSet="noto"
+                        cursor="repel"
+                        align="middle"
+                        // Each line's emoji travels from its first letter to the end, writing the line
+                        intro="write"
+                        // Lines land as the beam comes up (from 0.8s)
+                        delay={0.6}
+                        // Fills the first screen, centred. Phone: below the name at the top.
+                        // Desktop: centred in the space above the pinned name (bottom-left).
+                        fold
+                        className="min-h-[100svh] pt-44 pb-24 min-[900px]:items-center min-[900px]:pt-14 min-[900px]:pb-[180px]"
+                    />
+                </LightSweep>
             </LightsWhileInView>
             {/* Fixed overlays (name, contact). Right after the first section, so what
                 paints above it doesn't change */}
             <AboutMe storyFirst revealOnFooter />
-            {/* The work answers the ask; its light rising from below is the cue to scroll */}
+            {/* The cue to scroll: left behind by the sweep's light */}
+            <ScrollIndicator sweep={sweep} />
+            {/* The work answers the ask */}
             {caseStudyGrid}
             {bookshelf}
             <div className="pt-16 md:pt-28 pb-24 md:pb-40">
