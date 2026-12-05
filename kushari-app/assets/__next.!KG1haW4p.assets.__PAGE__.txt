@@ -1,0 +1,9 @@
+1:"$Sreact.fragment"
+2:I[47257,["/kushari-app/_next/static/chunks/ff1a16fafef87110.js","/kushari-app/_next/static/chunks/d2be314c3ece3fbe.js"],"ClientPageRoot"]
+3:I[10974,["/kushari-app/_next/static/chunks/1d27ca0f45e5f626.js","/kushari-app/_next/static/chunks/a45e0cc9a101ad1a.js","/kushari-app/_next/static/chunks/c1836ce38c0a2a86.js","/kushari-app/_next/static/chunks/649fc0070c2a4fcc.js","/kushari-app/_next/static/chunks/6d118a43e48a56a1.js","/kushari-app/_next/static/chunks/e51e721a03c2faea.js","/kushari-app/_next/static/chunks/f25fda5148be197d.js","/kushari-app/_next/static/chunks/727314b2e27f840f.js","/kushari-app/_next/static/chunks/0cfdf36253b90cfb.js","/kushari-app/_next/static/chunks/b136b3ebb716a51e.js","/kushari-app/_next/static/chunks/1c5e6d3b74bd62cf.js"],"default"]
+6:I[97367,["/kushari-app/_next/static/chunks/ff1a16fafef87110.js","/kushari-app/_next/static/chunks/d2be314c3ece3fbe.js"],"OutletBoundary"]
+7:"$Sreact.suspense"
+0:{"buildId":"4HT2orYWI2SjjBzyXXeya","rsc":["$","$1","c",{"children":[["$","$L2",null,{"Component":"$3","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@4","$@5"]}}],[["$","script","script-0",{"src":"/kushari-app/_next/static/chunks/b136b3ebb716a51e.js","async":true}],["$","script","script-1",{"src":"/kushari-app/_next/static/chunks/1c5e6d3b74bd62cf.js","async":true}]],["$","$L6",null,{"children":["$","$7",null,{"name":"Next.MetadataOutlet","children":"$@8"}]}]]}],"loading":null,"isPartial":false}
+4:{}
+5:{}
+8:null

@@ -1,0 +1,12 @@
+# Hostinger (Apache/LiteSpeed). Next copies this into out/ on build.
+
+# Pages (and Next's page data, .txt): browsers must check for a newer copy before
+# using theirs. Without a Cache-Control header they reuse a page for hours on their
+# own guess, and after a deploy that stale page asks for scripts the deploy removed:
+# a black screen until a refresh. Scripts and styles are safe to cache: their names
+# change with every build.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|txt)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

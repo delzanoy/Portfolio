@@ -1,0 +1,1 @@
+{"id":6,"address":"0x56A4b83EE41DFaca37eD50eEdCCbf22F9185C29D","type":1,"name":"marketing","blockchain":[{"blockchain":"Ethereum"},{"blockchain":"Polygon"}],"members":[{"memberId":1,"role":["admin","approver"]},{"memberId":2,"role":"approver"},{"memberId":4,"role":"approver"},{"memberId":5,"role":"viewer"}],"threshold":3,"balance":[],"transactions":[],"proposals":[]}
