@@ -1,0 +1,63 @@
+name: Deploy to Hostinger
+
+# Builds the static site on every push to main and publishes out/ to the
+# `hostinger` branch. Hostinger's Git deploy pulls that branch into
+# public_html (its webhook fires on the push). The branch holds only the
+# built site, and keeps history so Hostinger's pull is always a fast-forward.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Publish out/ to the hostinger branch
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          test -f out/index.html
+
+          if git ls-remote --exit-code --heads "$REPO_URL" hostinger >/dev/null; then
+            git clone --quiet --depth 1 --branch hostinger "$REPO_URL" deploy
+          else
+            mkdir deploy
+            git -C deploy init --quiet --initial-branch hostinger
+            git -C deploy remote add origin "$REPO_URL"
+          fi
+
+          # Compare by content, and write changed files with a fresh timestamp:
+          # copying the build's older timestamps (rsync -a) lets git miss a
+          # change that keeps the file's size.
+          rsync -r --checksum --delete --exclude .git out/ deploy/
+
+          cd deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Built site unchanged; nothing to publish."
+            exit 0
+          fi
+          git commit --quiet -m "Deploy main@${GITHUB_SHA::7}"
+          git push --quiet origin hostinger
