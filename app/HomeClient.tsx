@@ -2,7 +2,7 @@
 
 import Ticker from './components/Ticker';
 import AboutMe from "./components/AboutMe";
-import { useEffect, useState, Suspense, useCallback } from 'react';
+import { useEffect, useRef, useState, Suspense, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import CaseStudyDetails from "./components/CaseStudyDetails";
 import type { Tweet } from 'react-tweet/api';
@@ -10,11 +10,14 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import BookShelf, { Book } from './components/BookShelf';
 import CareerTree from './components/CareerTree';
 import ClosingStatement from './components/ClosingStatement';
+import LightSweep from './components/LightSweep';
+import ScrollIndicator from './components/ScrollIndicator';
 import { LightsWhileInView } from './components/museumLights';
-import { m, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence, useMotionValue } from 'framer-motion';
 import { caseStudies as staticCaseStudies, type CaseStudyData } from './data/caseStudies';
+import { track } from './lib/analytics';
 
-const KushariCaseStudy = dynamic(() => import("./components/KushariCaseStudyV2"), {
+const KushariCaseStudy = dynamic(() => import("./components/KushariCaseStudyV3"), {
     loading: () => null,
     ssr: false
 });
@@ -325,37 +328,49 @@ const sampleColumns = [
     },
 ];
 
+/**
+ * Reads ?work= (a case study opened by link, and back/forward) and reports it.
+ * On its own behind Suspense: useSearchParams keeps whatever it's in out of the
+ * static HTML, so here that's only this, not the whole page.
+ */
+function WorkParam({ onChange }: { onChange: (workId: string | null) => void }) {
+    const workId = useSearchParams().get('work');
+    useEffect(() => {
+        onChange(workId);
+    }, [workId, onChange]);
+    return null;
+}
+
 function HomeContent({ tweetData }: HomeClientProps) {
-    const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
 
     const [selectedCaseStudy, setSelectedCaseStudy] = useState<CaseStudyData | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
+    // The card and its button both open the case study on one click; count it once.
+    const trackedOpen = useRef<string | null>(null);
+
     const openCaseStudy = useCallback((cs: CaseStudyData) => {
         setSelectedCaseStudy(cs);
         setIsModalOpen(true);
+        if (trackedOpen.current !== cs.id) track('case-study-open', { id: cs.id });
+        trackedOpen.current = cs.id;
         // Update URL
-        const params = new URLSearchParams(searchParams);
+        const params = new URLSearchParams(window.location.search);
         params.set('work', cs.id);
         router.push(`${pathname}?${params.toString()}`, { scroll: false });
-    }, [pathname, router, searchParams]);
+    }, [pathname, router]);
 
     const closeCaseStudy = useCallback(() => {
         setIsModalOpen(false);
+        trackedOpen.current = null;
         // Clear URL parameter
-        const params = new URLSearchParams(searchParams);
-        params.delete('work');
         router.push(pathname, { scroll: false });
-    }, [pathname, router, searchParams]);
+    }, [pathname, router]);
 
-    // Handle initial URL parameter and browser back/forward.
-    // Adjusts state during render whenever ?work= changes (no effect needed).
-    const workId = searchParams.get('work');
-    const [syncedWorkId, setSyncedWorkId] = useState<string | null | undefined>(undefined);
-    if (workId !== syncedWorkId) {
-        setSyncedWorkId(workId);
+    // Open or close to match ?work= (initial link, back/forward)
+    const syncWork = useCallback((workId: string | null) => {
         if (workId) {
             const cs = caseStudies.find(c => c.id === workId);
             if (cs && cs.clickable) {
@@ -365,8 +380,9 @@ function HomeContent({ tweetData }: HomeClientProps) {
         } else {
             setIsModalOpen(false);
             setSelectedCaseStudy(null);
+            trackedOpen.current = null;
         }
-    }
+    }, []);
 
     useEffect(() => {
         if ('scrollRestoration' in history) {
@@ -375,28 +391,26 @@ function HomeContent({ tweetData }: HomeClientProps) {
         window.scrollTo(0, 0);
     }, []);
 
-    // The first row lights up from below the fold, right under the story: the cue to scroll
-    const glowDelay = 8.4; // s, as the story's ask settles
+    // As the story's ask settles, a light sweeps up the screen (LightSweep). The bar at
+    // its foot, the cue to scroll (ScrollIndicator), keeps time by the light's clock: it
+    // comes up in the light's wake and is left there as the light goes on up
+    const storyDelay = 8.4; // s
+    const sweep = useMotionValue(0);
     const caseStudyGrid = (
         <div
             className="grid grid-cols-1 gap-8 max-w-[1360px] mx-auto mb-24 md:mb-75 min-[1360px]:grid-cols-2 px-[12px] sm:px-6 lg:px-0">
             {caseStudies.filter(cs => !cs.hidden).map((cs, i) => (
                 <CaseStudy
                     key={cs.id}
-                    glow={
-                        i < 2
-                            ? {
-                                  // The second card only sits in the first row from 1360px
-                                  delay: glowDelay + i * 0.25,
-                                  className: i === 1 ? 'hidden min-[1360px]:block' : undefined,
-                              }
-                            : undefined
-                    }
+                    // The first row sits right under the story: its globe and cover film
+                    // wait until the sweep has gone
+                    mediaDelay={i < 2 ? storyDelay + 3 : undefined}
                     title={cs.title}
                     chips={cs.chips}
                     description={cs.description}
                     note={cs.note}
                     images={cs.images}
+                    cover={cs.cover}
                     tooltip={cs.tooltip}
                     priority={cs.priority}
                     className="max-w-full min-[1360px]:max-w-[664px]"
@@ -443,26 +457,35 @@ function HomeContent({ tweetData }: HomeClientProps) {
 
     return (
         <div className="flex flex-col">
+            <Suspense fallback={null}>
+                <WorkParam onChange={syncWork} />
+            </Suspense>
             {/* The story fills the first screen; the background lights come on while it's on screen */}
             <LightsWhileInView>
-                <ClosingStatement
-                    emojiSet="noto"
-                    cursor="repel"
-                    align="middle"
-                    // Each line's emoji travels from its first letter to the end, writing the line
-                    intro="write"
-                    // Lines land with the side lights (left at 1s, right at 2.5s)
-                    delay={0.6}
-                    // Fills the first screen, centred. Phone: below the name at the top.
-                    // Desktop: centred in the space above the pinned name (bottom-left).
-                    fold
-                    className="min-h-[100svh] pt-44 pb-24 min-[900px]:items-center min-[900px]:pt-14 min-[900px]:pb-[180px]"
-                />
+                {/* As the story settles, a light sweeps up from below and dissolves into the
+                    top; the story is seen through it as through glass */}
+                <LightSweep delay={storyDelay} progress={sweep}>
+                    <ClosingStatement
+                        emojiSet="noto"
+                        cursor="repel"
+                        align="middle"
+                        // Each line's emoji travels from its first letter to the end, writing the line
+                        intro="write"
+                        // Lines land as the beam comes up (from 0.8s)
+                        delay={0.6}
+                        // Fills the first screen, centred. Phone: below the name at the top.
+                        // Desktop: centred in the space above the pinned name (bottom-left).
+                        fold
+                        className="min-h-[100svh] pt-44 pb-24 min-[900px]:items-center min-[900px]:pt-14 min-[900px]:pb-[180px]"
+                    />
+                </LightSweep>
             </LightsWhileInView>
             {/* Fixed overlays (name, contact). Right after the first section, so what
                 paints above it doesn't change */}
             <AboutMe storyFirst revealOnFooter />
-            {/* The work answers the ask; its light rising from below is the cue to scroll */}
+            {/* The cue to scroll: left behind by the sweep's light */}
+            <ScrollIndicator sweep={sweep} />
+            {/* The work answers the ask */}
             {caseStudyGrid}
             {bookshelf}
             <div className="pt-16 md:pt-28 pb-24 md:pb-40">
@@ -495,9 +518,5 @@ function HomeContent({ tweetData }: HomeClientProps) {
 }
 
 export default function HomeClient(props: HomeClientProps) {
-    return (
-        <Suspense fallback={null}>
-            <HomeContent {...props} />
-        </Suspense>
-    );
+    return <HomeContent {...props} />;
 }

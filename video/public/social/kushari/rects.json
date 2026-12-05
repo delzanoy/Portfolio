@@ -1,0 +1,156 @@
+{
+  "hero": {
+    "width": 1040,
+    "height": 340,
+    "parts": {}
+  },
+  "context": {
+    "width": 1040,
+    "height": 340,
+    "parts": {
+      "findOut": {
+        "x": 0,
+        "y": 165.5,
+        "width": 500,
+        "height": 174.5
+      }
+    }
+  },
+  "principles": {
+    "width": 1040,
+    "height": 114,
+    "parts": {}
+  },
+  "decisions": {
+    "width": 1040,
+    "height": 450.25,
+    "parts": {
+      "entry1": {
+        "x": 0,
+        "y": 40.5,
+        "width": 320,
+        "height": 409.75
+      },
+      "cost1": {
+        "x": 0,
+        "y": 382.875,
+        "width": 320,
+        "height": 67.375
+      },
+      "entry2": {
+        "x": 360,
+        "y": 40.5,
+        "width": 320,
+        "height": 409.75
+      },
+      "cost2": {
+        "x": 360,
+        "y": 382.875,
+        "width": 320,
+        "height": 44.625
+      },
+      "entry3": {
+        "x": 720,
+        "y": 40.5,
+        "width": 320,
+        "height": 409.75
+      },
+      "cost3": {
+        "x": 720,
+        "y": 266.375,
+        "width": 320,
+        "height": 44.625
+      }
+    }
+  },
+  "touchpoints": {
+    "width": 1040,
+    "height": 495.5,
+    "parts": {
+      "list": {
+        "x": 0,
+        "y": 40.5,
+        "width": 419.328125,
+        "height": 455
+      },
+      "stage": {
+        "x": 443.328125,
+        "y": 40.5,
+        "width": 596.65625,
+        "height": 455
+      }
+    }
+  },
+  "chapter-01": {
+    "width": 1040,
+    "height": 1072.75,
+    "parts": {
+      "frame": {
+        "x": 0,
+        "y": 179.5,
+        "width": 1040,
+        "height": 650
+      },
+      "beats": {
+        "x": 0,
+        "y": 869.5,
+        "width": 1040,
+        "height": 203.25
+      }
+    }
+  },
+  "chapter-02": {
+    "width": 1040,
+    "height": 1022.5,
+    "parts": {
+      "frame": {
+        "x": 0,
+        "y": 152,
+        "width": 1040,
+        "height": 650
+      },
+      "beats": {
+        "x": 0,
+        "y": 842,
+        "width": 1040,
+        "height": 180.5
+      }
+    }
+  },
+  "chapter-03": {
+    "width": 1040,
+    "height": 1022.5,
+    "parts": {
+      "frame": {
+        "x": 0,
+        "y": 152,
+        "width": 1040,
+        "height": 650
+      },
+      "beats": {
+        "x": 0,
+        "y": 842,
+        "width": 1040,
+        "height": 180.5
+      }
+    }
+  },
+  "chapter-04": {
+    "width": 1040,
+    "height": 1141,
+    "parts": {
+      "frame": {
+        "x": 0,
+        "y": 179.5,
+        "width": 1040,
+        "height": 650
+      },
+      "beats": {
+        "x": 0,
+        "y": 869.5,
+        "width": 1040,
+        "height": 271.5
+      }
+    }
+  }
+}

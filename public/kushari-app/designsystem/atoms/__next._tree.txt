@@ -1,0 +1,7 @@
+:HL["/kushari-app/_next/static/chunks/9b356fdf0fa964b7.css","style"]
+:HL["/kushari-app/_next/static/chunks/430f2c80adb58137.css","style"]
+:HL["/kushari-app/_next/static/chunks/3656a960d28e9dfc.css","style"]
+:HL["/kushari-app/_next/static/media/797e433ab948586e-s.p.29207c2f.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/kushari-app/_next/static/media/GeneralSansVF-s.p.f249fe39.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/kushari-app/_next/static/media/caa3a2e1cccd8315-s.p.3b6cae6d.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+0:{"buildId":"4HT2orYWI2SjjBzyXXeya","tree":{"name":"","paramType":null,"paramKey":"","hasRuntimePrefetch":false,"slots":{"children":{"name":"(docs)","paramType":null,"paramKey":"(docs)","hasRuntimePrefetch":false,"slots":{"children":{"name":"designsystem","paramType":null,"paramKey":"designsystem","hasRuntimePrefetch":false,"slots":{"children":{"name":"atoms","paramType":null,"paramKey":"atoms","hasRuntimePrefetch":false,"slots":{"children":{"name":"__PAGE__","paramType":null,"paramKey":"__PAGE__","hasRuntimePrefetch":false,"slots":null,"isRootLayout":false}},"isRootLayout":false}},"isRootLayout":true}},"isRootLayout":false}},"isRootLayout":false},"staleTime":300}

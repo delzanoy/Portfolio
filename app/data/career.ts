@@ -144,19 +144,43 @@ export const career: CareerStep[] = [
 ];
 
 // Closing statement below the timeline: what ended, the turn, and the ask.
+type Setback = {
+    text: string;
+    emoji: string;
+    pool: string[];
+    noto: { emoji: string; pool: string[] };
+    previews?: Record<string, { src: string; alt: string; width: number; height: number; link?: { href: string; label: string } }>;
+};
+
 export const careerStory = {
-    setbacks: [
+    setbacks: <Setback[]>[
         // emoji ends the line; hovering a letter swaps it for one from `pool`.
         // `noto` is the same idea limited to Google's animated Noto set (881 emoji).
+        // `previews`: a word that shows a picture of what it names on hover.
         {
             text: 'A startup shutdown,',
             emoji: '🔌', pool: ['🔌', '💸', '📉', '🪫', '🥀', '🧯', '📦', '🏚️'],
             noto: { emoji: '🔌', pool: ['🔌', '💸', '📉', '🪫', '🥀', '📦', '🏚️', '💥'] },
+            previews: {
+                startup: {
+                    src: '/media/story/capiter.png', alt: 'Capiter', width: 720, height: 405,
+                    link: {
+                        href: 'https://techcrunch.com/2022/09/09/founders-of-well-funded-egyptian-b2b-startup-capiter-fired-following-fraud-allegations/',
+                        label: 'Read more on TechCrunch',
+                    },
+                },
+            },
         },
         {
             text: 'a product that never launched,',
             emoji: '🚀', pool: ['🚀', '🛸', '🧪', '🛠️', '🪐', '🧩', '⏳', '💭'],
             noto: { emoji: '🚀', pool: ['🚀', '🛸', '🛠️', '🪐', '⏳', '🎯', '🤞', '💔'] },
+            previews: {
+                product: {
+                    src: '/media/story/koshance.jpg', alt: 'Koshance', width: 720, height: 452,
+                    link: { href: 'https://koshance.com/', label: 'View website' },
+                },
+            },
         },
         {
             text: 'an agency that closed.',

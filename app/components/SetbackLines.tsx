@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     m,
     animate,
@@ -27,11 +27,25 @@ import EmojiGlyph, { whenEmojisReady, type EmojiSet, type NotoAnim } from './Emo
 ---------------------------------------- */
 export type CursorMode = 'swap' | 'emoji' | 'lens' | 'repel' | 'spotlight' | 'trail';
 
+export interface WordPreview {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    /** Where the card leads, named on its top margin */
+    link?: { href: string; label: string };
+}
+
 export interface SetbackLine {
     text: string;
     emoji: string;
     pool: string[];
+    /** Words (lower case, without punctuation) that show a picture on hover */
+    previews?: Record<string, WordPreview>;
 }
+
+/** A word's key in `previews`: lower case, letters only. */
+const wordKey = (w: string) => w.toLowerCase().replace(/[^\p{L}]/gu, '');
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const SETBACK_GAP = 0.4; // seconds between lines
@@ -221,7 +235,8 @@ function Char({
                 {char}
             </m.span>
             <AnimatePresence>
-                {emoji && (
+                {/* Not before the letter is written: a hidden letter shows nothing */}
+                {emoji && !concealed && (
                     <m.span
                         key={emoji}
                         initial={{ opacity: 0, scale: 0.3, rotate: -25 }}
@@ -326,6 +341,70 @@ function EndEmoji({
                 onAnim={onAnim}
                 replaySegments={replaySegments}
             />
+        </m.span>
+    );
+}
+
+/* Room the pinned name takes at the top of a narrow screen (AboutMe), which a
+   picture over the first line would go under */
+const PINNED_NAME_H = 120; // px, under 900px wide
+
+/** A word's picture, a small white-mounted card that settles into place at a
+ *  slight tilt, new each time: over the word, or under it if there isn't room above */
+function PreviewCard({ preview, reduce }: { preview: WordPreview; reduce: boolean }) {
+    const ref = useRef<HTMLSpanElement>(null);
+    const [below, setBelow] = useState(false);
+    // 2-5 degrees, either way
+    const [tilt] = useState(() => (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 3));
+    useLayoutEffect(() => {
+        const card = ref.current;
+        const word = card?.parentElement;
+        if (!card || !word) return;
+        const top = window.innerWidth < 900 ? PINNED_NAME_H : 16;
+        // (its height includes the gap)
+        setBelow(word.getBoundingClientRect().top - card.offsetHeight < top);
+    }, []);
+    const hidden = reduce
+        ? { opacity: 0, rotate: tilt }
+        : { opacity: 0, y: below ? -8 : 8, scale: 0.94, rotate: tilt * 0.4, filter: 'blur(6px)' };
+    const { link } = preview;
+    return (
+        <m.span
+            ref={ref}
+            initial={hidden}
+            animate={{ opacity: 1, y: 0, scale: 1, rotate: tilt, filter: 'blur(0px)' }}
+            exit={{ ...hidden, transition: { duration: 0.18, ease: EASE } }}
+            transition={{ duration: 0.35, ease: EASE }}
+            // Turns about the edge nearest the word
+            style={{ originY: below ? 0 : 1 }}
+            // The gap to the word is padding, not margin: the pointer can cross it to
+            // the card without leaving the word, so the card stays open
+            className={`absolute left-1/2 z-10 block w-[150px] -translate-x-1/2 sm:w-[200px] ${
+                below ? 'top-full pt-2' : 'bottom-full pb-2'
+            }`}
+        >
+            <span
+                className="group/card block rounded-[11px] bg-white px-1 pb-1 shadow-[0_14px_32px_rgba(0,0,0,0.45)]"
+            >
+                {/* The top margin names where it leads */}
+                {link ? (
+                    <span className="flex items-center justify-between gap-2 px-1.5 py-1 text-left font-sans text-[10px] font-medium leading-none tracking-normal text-neutral-500 transition-colors group-hover/card:text-neutral-900 sm:text-[11px]">
+                        {link.label}
+                        <span aria-hidden>↗</span>
+                    </span>
+                ) : (
+                    <span className="block h-1" />
+                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src={preview.src}
+                    alt={preview.alt}
+                    width={preview.width}
+                    height={preview.height}
+                    draggable={false}
+                    className="block h-auto w-full rounded-[7px]"
+                />
+            </span>
         </m.span>
     );
 }
@@ -523,6 +602,27 @@ export default function SetbackLines({
     }, [writeIntro, inView]);
 
     const [hovering, setHovering] = useState(false);
+    // The word whose picture is showing ("line:word")
+    const [previewing, setPreviewing] = useState<string | null>(null);
+    // Pictures load once the pointer first comes over the lines
+    const [previewsWanted, setPreviewsWanted] = useState(false);
+    useEffect(() => {
+        if (!previewsWanted) return;
+        lines.forEach((l) => Object.values(l.previews ?? {}).forEach((p) => (new Image().src = p.src)));
+    }, [previewsWanted, lines]);
+    // The letters of words with a picture: they stay still, no emoji, no lean
+    const previewIds = useMemo(() => {
+        const ids = new Set<number>();
+        let n = 0;
+        lines.forEach((l) =>
+            l.text.split(' ').forEach((w) => {
+                const len = [...w].length;
+                if (l.previews?.[wordKey(w)]) for (let k = 0; k < len; k++) ids.add(n + k);
+                n += len;
+            })
+        );
+        return ids;
+    }, [lines]);
     const [activeLine, setActiveLine] = useState(0);
     const [cursorEmoji, setCursorEmoji] = useState(() => lines[0]?.emoji ?? '');
 
@@ -591,6 +691,8 @@ export default function SetbackLines({
 
         if (cursor === 'lens' || cursor === 'repel') {
             chars.current.forEach((c, id) => {
+                // A word with a picture stays still
+                if (previewIds.has(id)) return;
                 const r = c.el.getBoundingClientRect();
                 const dx = r.left + r.width / 2 - e.clientX;
                 const dy = r.top + r.height / 2 - e.clientY;
@@ -648,7 +750,10 @@ export default function SetbackLines({
         <p
             ref={boxRef}
             className={`relative flex flex-col ${centered ? 'items-center text-center' : 'items-start'}`}
-            onPointerEnter={enabled ? () => setHovering(true) : undefined}
+            onPointerEnter={() => {
+                setPreviewsWanted(true);
+                if (enabled) setHovering(true);
+            }}
             onPointerMove={enabled ? onMove : undefined}
             onPointerLeave={enabled ? onLeaveBox : undefined}
             style={{
@@ -658,7 +763,7 @@ export default function SetbackLines({
                 maskImage: spotlight && hovering ? mask : undefined,
             }}
         >
-            {lines.map(({ text, emoji }, li) => {
+            {lines.map(({ text, emoji, previews }, li) => {
                 const lineDelay = delay + li * SETBACK_GAP;
                 const words = text.split(' ');
                 return (
@@ -673,14 +778,64 @@ export default function SetbackLines({
                         className="text-[30px] font-semibold leading-[1.25] tracking-[-0.03em] sm:text-[42px]"
                         style={{ fontFamily: 'var(--font-tasa)', color }}
                     >
-                        <span className="sr-only">{text}</span>
+                        <span className="sr-only">
+                            {words.map((w, wi) => {
+                                const link = previews?.[wordKey(w)]?.link;
+                                return (
+                                    <React.Fragment key={wi}>
+                                        {wi > 0 && ' '}
+                                        {link ? (
+                                            <a href={link.href} target="_blank" rel="noopener noreferrer">
+                                                {w}
+                                            </a>
+                                        ) : (
+                                            w
+                                        )}
+                                    </React.Fragment>
+                                );
+                            })}
+                        </span>
                         <span aria-hidden>
-                            {words.map((w, wi) => (
+                            {words.map((w, wi) => {
+                                const first = id;
+                                const letters = [...w].length;
+                                const preview = previews?.[wordKey(w)];
+                                const key = `${li}:${wi}`;
+                                // Only once the word is written
+                                const written = !writeIntro || ![...Array(letters)].some((_, k) => concealed.has(first + k));
+                                const open = !!preview && written && previewing === key;
+                                // The word is the link (and its picture with it, inside it). Out of the
+                                // tab order: the screen-reader copy of the line carries the link
+                                const link = preview?.link;
+                                const Word = link ? m.a : m.span;
+                                return (
                                 <React.Fragment key={wi}>
-                                    <m.span custom={lineDelay + wi * WORD_GAP} variants={writeIntro ? still : word} className="inline-block whitespace-nowrap">
+                                    <Word
+                                        {...(link ? { href: link.href, target: '_blank', rel: 'noopener noreferrer', tabIndex: -1 } : {})}
+                                        custom={lineDelay + wi * WORD_GAP}
+                                        variants={writeIntro ? still : word}
+                                        className={`relative inline-block whitespace-nowrap ${open ? 'z-20' : ''} ${link ? 'cursor-pointer' : ''}`}
+                                        onPointerEnter={preview ? () => setPreviewing(key) : undefined}
+                                        onPointerLeave={preview ? () => setPreviewing((p) => (p === key ? null : p)) : undefined}
+                                    >
+                                        {preview && (
+                                            // Underlined, once written: it has a picture
+                                            <span
+                                                aria-hidden
+                                                className={`pointer-events-none absolute inset-x-0 bottom-[0.02em] h-[2px] rounded-full bg-current transition-opacity duration-500 ${
+                                                    !written ? 'opacity-0' : open ? 'opacity-80' : 'opacity-40'
+                                                }`}
+                                            />
+                                        )}
+                                        {preview && (
+                                            <AnimatePresence>
+                                                {open && <PreviewCard preview={preview} reduce={reduce} />}
+                                            </AnimatePresence>
+                                        )}
                                         {[...w].map((c, ci) => {
                                             const cid = id++;
-                                            const byEnter = enabled && cursor !== 'lens';
+                                            // Not before the letter is written
+                                            const byEnter = enabled && cursor !== 'lens' && !previewIds.has(cid) && !(writeIntro && concealed.has(cid));
                                             return (
                                                 <Char
                                                     key={ci}
@@ -696,9 +851,10 @@ export default function SetbackLines({
                                                 />
                                             );
                                         })}
-                                    </m.span>{' '}
+                                    </Word>{' '}
                                 </React.Fragment>
-                            ))}
+                                );
+                            })}
                             <EndEmoji
                                 emoji={emoji}
                                 set={set}

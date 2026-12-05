@@ -1,0 +1,34 @@
+{
+  "name": "portfolio-video",
+  "private": true,
+  "description": "Remotion films for the portfolio case studies. Raw takes come from the autopilot capture (see README).",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:onboarding": "remotion render KushariOnboarding out/kushari-onboarding.mp4 --crf=20 --x264-preset=slow && remotion still KushariOnboarding out/kushari-onboarding-poster.jpg --frame=880 --jpeg-quality=88",
+    "record:onboarding": "node capture/record.mjs 'http://localhost:4174/kushari-app/wallets/?autopilot=onboarding' public/takes/kushari-onboarding 0.125",
+    "render:onboarding-card": "remotion render KushariOnboardingCard out/kushari-onboarding-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariOnboardingCard out/kushari-onboarding-card.jpg --frame=330 --jpeg-quality=85",
+    "record:proposals": "node capture/record.mjs 'http://localhost:4174/kushari-app/wallets/5/?autopilot=proposals' public/takes/kushari-proposals 0.125",
+    "render:proposals": "remotion render KushariProposals out/kushari-proposals.mp4 --crf=24 --x264-preset=slow && remotion still KushariProposals out/kushari-proposals-poster.jpg --frame=0 --jpeg-quality=88",
+    "render:proposals-card": "remotion render KushariProposalsCard out/kushari-proposals-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariProposalsCard out/kushari-proposals-card.jpg --frame=160 --jpeg-quality=85",
+    "record:transactions": "node capture/record.mjs 'http://localhost:4174/kushari-app/transactions/view-all/?autopilot=transactions' public/takes/kushari-transactions 0.125",
+    "render:transactions": "remotion render KushariTransactions out/kushari-transactions.mp4 --crf=24 --x264-preset=slow && remotion still KushariTransactions out/kushari-transactions-poster.jpg --frame=0 --jpeg-quality=88",
+    "render:transactions-card": "remotion render KushariTransactionsCard out/kushari-transactions-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariTransactionsCard out/kushari-transactions-card.jpg --frame=160 --jpeg-quality=85",
+    "render:cover": "remotion render KushariCover out/kushari-cover.mp4 --crf=26 --x264-preset=slow && remotion still KushariCover out/kushari-cover.jpg --frame=130 --jpeg-quality=86",
+    "record:wallets": "node capture/record.mjs 'http://localhost:4174/kushari-app/wallets/?autopilot=wallets' public/takes/kushari-wallets 0.125",
+    "render:wallets": "remotion render KushariWallets out/kushari-wallets.mp4 --crf=24 --x264-preset=slow && remotion still KushariWallets out/kushari-wallets-poster.jpg --frame=0 --jpeg-quality=88",
+    "capture:social": "node capture/case-study-stills.mjs",
+    "render:social": "remotion render KushariSocial out/kushari-social.mp4 --crf=18 --x264-preset=slow --pixel-format=yuv420p",
+    "render:wallets-card": "remotion render KushariWalletsCard out/kushari-wallets-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariWalletsCard out/kushari-wallets-card.jpg --frame=160 --jpeg-quality=85"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.547",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2"
+  }
+}

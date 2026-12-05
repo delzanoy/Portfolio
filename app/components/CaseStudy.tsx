@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { m, animate, useMotionValue, useReducedMotion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
+import { m, useMotionValue, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { LucideIcon } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -18,6 +18,36 @@ const EarthPreview = dynamic(() => import('./telescope-src/components/Earth'), {
 function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs));
 }
+
+/** The card's cover film over its poster: loads when first allowed to play, plays
+ *  only while on screen, and fades in once it's actually playing. */
+function CoverVideo({ src, active }: { src: string; active: boolean }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    // Once it has been allowed to play, keep the source loaded.
+    const [wanted, setWanted] = useState(active);
+    if (active && !wanted) setWanted(true);
+    const [playing, setPlaying] = useState(false);
+    useEffect(() => {
+        const v = ref.current;
+        if (!v || !wanted) return;
+        if (active) v.play().catch(() => {});
+        else v.pause();
+    }, [active, wanted]);
+    return (
+        <video
+            ref={ref}
+            src={wanted ? src : undefined}
+            muted
+            loop
+            playsInline
+            preload="none"
+            aria-hidden
+            onPlaying={() => setPlaying(true)}
+            className={cn("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", playing ? "opacity-100" : "opacity-0")}
+        />
+    );
+}
+
 interface CaseStudyAction {
     label: string;
     onClick?: () => void;
@@ -29,76 +59,16 @@ interface CaseStudyAction {
     className?: string;
 }
 
-export interface CardGlowOptions {
-    /** Seconds after load before the light comes up */
-    delay: number;
-    /** Light colour when the card has no image to take it from (e.g. the globe) */
-    color?: string;
-    className?: string;
-}
-
-/* ----------------------------------------
-   Card glow
-   Light rising from the card's top edge, as if it were lit from below the
-   fold: a heavily blurred copy of its artwork (or a plain colour), centred on
-   the top edge so half of it spills up into whatever sits above. It fades
-   out as the card scrolls into view, so the light hands over to the card.
----------------------------------------- */
-function CardGlow({
-    target,
-    image,
-    delay,
-    color,
-    className,
-}: CardGlowOptions & { target: React.RefObject<HTMLDivElement | null>; image?: string }) {
-    const reduce = useReducedMotion();
-    // Comes up once the page's opening has played
-    const intro = useMotionValue(0);
-    useEffect(() => {
-        if (reduce) {
-            intro.set(1);
-            return;
-        }
-        const controls = animate(intro, 1, { delay, duration: 2.2, ease: [0.22, 1, 0.36, 1] });
-        return () => controls.stop();
-    }, [delay, intro, reduce]);
-    // Gone by the time the card's top edge is halfway up the screen
-    const { scrollYProgress } = useScroll({ target, offset: ['start end', 'start 0.5'] });
-    const opacity = useTransform([intro, scrollYProgress], ([i, p]: number[]) => i * (1 - p));
-
-    return (
-        <m.div
-            aria-hidden
-            style={{ opacity }}
-            className={cn(
-                'pointer-events-none absolute inset-x-[4%] top-0 h-[min(56vh,520px)] -translate-y-1/2 mix-blend-screen',
-                className
-            )}
-        >
-            <div
-                className="absolute inset-0"
-                style={{
-                    background: image
-                        ? `center / cover no-repeat url("${image.replace(/\.webp$/, '.sm.webp')}")`
-                        : `radial-gradient(ellipse at 50% 50%, ${color ?? 'rgba(105,160,255,1)'} 0%, rgba(80,120,255,0.35) 38%, transparent 66%)`,
-                    filter: image ? 'blur(72px) saturate(1.5)' : 'blur(36px)',
-                    // Soft all round: no edge of the copy shows through the blur
-                    maskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 35%, transparent 100%)',
-                    WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at 50% 50%, #000 35%, transparent 100%)',
-                    opacity: image ? 0.7 : 0.62,
-                }}
-            />
-        </m.div>
-    );
-}
-
 interface CaseStudyProps {
-    /** Light the card from below the fold (see CardGlow) */
-    glow?: CardGlowOptions;
+    /** Seconds after load before the card's heavy media (globe, cover film) may start
+     *  while it's still below the screen: for a card right under the page's opening,
+     *  so the opening keeps the bandwidth and the frames */
+    mediaDelay?: number;
     title: string;
     chips: string[];
     description: string;
     images: string[];
+    cover?: { video: string; poster: string };
     actions?: CaseStudyAction[];
     className?: string;
     note?: string;
@@ -114,6 +84,7 @@ const CaseStudy = React.memo(function CaseStudy({
     chips = ["Strategy", "Design System"],
     description = "Designing systems that help users win & businesses succeed.",
     images = [],
+    cover,
     actions,
     className,
     note,
@@ -122,7 +93,7 @@ const CaseStudy = React.memo(function CaseStudy({
     id,
     isOpen = false,
     onClick,
-    glow,
+    mediaDelay,
 }: CaseStudyProps) {
     const rectRef = useRef<HTMLDivElement>(null);
     const [hovered, setHovered] = useState(false);
@@ -150,10 +121,33 @@ const CaseStudy = React.memo(function CaseStudy({
         margin: "0px 0px -40px 0px",
         amount: 0.1
     });
-    // Defer the three.js globe (and its texture/models) until the card is near the viewport
+    // Defer the three.js globe (and its texture/models, ~3 MB) until the card is near the
+    // viewport. Right under the story it's near from the start, so it also waits out the
+    // opening (mediaDelay), unless the card is scrolled to first: the first screen gets
+    // the bandwidth.
     const isNearView = useInView(rectRef, { once: true, margin: "400px 0px" });
+    const [waited, setWaited] = useState(mediaDelay === undefined);
+    useEffect(() => {
+        if (mediaDelay === undefined) return;
+        const t = setTimeout(() => setWaited(true), mediaDelay * 1000);
+        return () => clearTimeout(t);
+    }, [mediaDelay]);
+    const showGlobe = isNearView && (waited || isInView);
 
-    const mainImage = images[0];
+    // The cover film plays while the card is on screen and the tab is visible, after
+    // the opening has played (or once scrolled to); never for reduced motion.
+    const onScreen = useInView(rectRef, { amount: 0.3 });
+    const reduceMotion = useReducedMotion();
+    const [pageVisible, setPageVisible] = useState(true);
+    useEffect(() => {
+        if (!cover) return;
+        const vis = () => setPageVisible(document.visibilityState === 'visible');
+        document.addEventListener('visibilitychange', vis);
+        return () => document.removeEventListener('visibilitychange', vis);
+    }, [cover]);
+    const coverActive = !!cover && !reduceMotion && onScreen && pageVisible && (waited || isInView);
+
+    const mainImage = cover?.poster ?? images[0];
 
     return (
         <div
@@ -175,14 +169,6 @@ const CaseStudy = React.memo(function CaseStudy({
             onClick={onClick}
             className={cn("relative flex flex-col w-full cursor-pointer group", className)}
         >
-            {glow && (
-                <CardGlow
-                    {...glow}
-                    target={rectRef}
-                    // The globe card is drawn live, not from its image
-                    image={id === 'telescope' ? undefined : mainImage}
-                />
-            )}
             <m.div
                 // layoutId removed – only the image will animate
                 initial={{ opacity: 0, filter: "blur(10px)", y: 20 }}
@@ -206,16 +192,19 @@ const CaseStudy = React.memo(function CaseStudy({
                 >
                     {id === 'telescope' ? (
                         <div className="w-full h-full relative pointer-events-none">
-                            {isNearView && <EarthPreview isPreview={true} />}
+                            {showGlobe && <EarthPreview isPreview={true} />}
                         </div>
                     ) : mainImage ? (
-                        <ProgressiveImage
-                            src={mainImage}
-                            alt={title}
-                            className="object-cover object-left-top"
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                            priority={priority}
-                        />
+                        <>
+                            <ProgressiveImage
+                                src={mainImage}
+                                alt={title}
+                                className={cover ? "object-cover object-center" : "object-cover object-left-top"}
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                                priority={priority}
+                            />
+                            {cover && <CoverVideo src={cover.video} active={coverActive} />}
+                        </>
                     ) : (
                         <div className="w-full h-full flex items-center justify-center text-white/20">
                             No Image

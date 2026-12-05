@@ -33,6 +33,21 @@ export const metadata: Metadata = {
   description: "Product Designer & Builder portfolio",
 };
 
+// If one of the site's scripts fails to load (a page cached from before a deploy
+// asking for files the deploy removed), reload once to get the current page,
+// instead of leaving a black screen until the visitor refreshes. At most once
+// every 30s, so a real outage can't loop.
+const RELOAD_ON_MISSING_SCRIPT = `addEventListener('error', function (e) {
+  var s = e.target;
+  if (!s || s.tagName !== 'SCRIPT' || (s.src || '').indexOf('/_next/static/') < 0) return;
+  try {
+    var last = Number(sessionStorage.getItem('missing-script-reload')) || 0;
+    if (Date.now() - last < 30000) return;
+    sessionStorage.setItem('missing-script-reload', String(Date.now()));
+  } catch (_) { return; }
+  location.reload();
+}, true);`;
+
 
 
 export default function RootLayout({
@@ -42,6 +57,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: RELOAD_ON_MISSING_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} ${tasaOrbiter.variable} antialiased`}
       >
@@ -51,6 +69,13 @@ export default function RootLayout({
             {children}
           </div>
         </LazyMotion>
+        {/* Umami: cookieless analytics, counted on the live domain only (see app/lib/analytics.ts) */}
+        <Script
+          src="https://cloud.umami.is/script.js"
+          data-website-id="ddc8d625-faa0-4425-b6f6-c1c2eb019595"
+          data-domains="delanoy.fyi,www.delanoy.fyi"
+          strategy="afterInteractive"
+        />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=G-2P4F6X9XB8`}
           strategy="afterInteractive"

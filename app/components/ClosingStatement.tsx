@@ -52,7 +52,11 @@ export default function ClosingStatement({
         preloadEmojis(emojiSet, all);
     }, [emojiSet, setbacks]);
     // The lines as drawn: the Noto set has its own emoji per line
-    const lines = setbacks.map((s) => ({ text: s.text, ...(emojiSet === 'noto' ? s.noto : { emoji: s.emoji, pool: s.pool }) }));
+    const lines = setbacks.map((s) => ({
+        text: s.text,
+        previews: s.previews,
+        ...(emojiSet === 'noto' ? s.noto : { emoji: s.emoji, pool: s.pool }),
+    }));
     const writing = intro === 'write' && !reduce;
     // Write intro: the turn and the ask follow the lines when they're actually done
     // (the intro may wait for the emoji artwork); otherwise they're timed from the start
