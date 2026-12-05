@@ -1,0 +1,58 @@
+name: Roll back Hostinger
+
+# Every deploy is a commit on the `hostinger` branch, so earlier versions of the
+# site are kept there. This puts an earlier one back live: it adds a new commit
+# whose files match the chosen version, so Hostinger's pull stays a fast-forward
+# and the rollback can itself be undone. The next push to main deploys as usual.
+#
+# Run it from the Actions tab: "Roll back Hostinger" → Run workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions_back:
+        description: How many versions back (1 = the one before what's live)
+        type: choice
+        options: ['1', '2', '3', '4', '5']
+        default: '1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-hostinger
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore an earlier version on the hostinger branch
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          BACK: ${{ inputs.versions_back }}
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 10 --branch hostinger "$REPO_URL" deploy
+          cd deploy
+
+          {
+            echo "### Versions on the hostinger branch (newest first)"
+            echo '```'
+            git log --format='%h  %ad  %s' --date=format:'%Y-%m-%d %H:%M' -n 6
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          target=$(git rev-parse --verify --quiet "HEAD~$BACK") || {
+            echo "::error::There are fewer than $((BACK + 1)) versions on the hostinger branch."
+            exit 1
+          }
+          label=$(git log -1 --format=%s "$target")
+
+          git read-tree -u --reset "$target"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet --allow-empty -m "Roll back to: $label"
+          git push --quiet origin hostinger
+
+          echo "Rolled back $BACK version(s), to: **$label**" >> "$GITHUB_STEP_SUMMARY"
