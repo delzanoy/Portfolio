@@ -202,13 +202,33 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
             {/* RIGHT */}
             <div className="fixed bottom-12 right-12 z-100 flex flex-col gap-2 items-end select-none">
                 <m.div
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate={atBottom ? 'visible' : 'hidden'}
+                    className="flex flex-col gap-2 items-end"
+                    style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
+                >
+                    <m.div variants={itemVariants}>
+                        <a
+                            href="https://t.me/delan0y"
+                            data-umami-event="contact-telegram"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Button variant="secondary">Telegram</Button>
+                        </a>
+                    </m.div>
+                    <m.div variants={itemVariants}>
+                        <EmailCopyButton />
+                    </m.div>
+                </m.div>
+
+                <m.div
                     initial={{ opacity: 0, filter: 'blur(10px)' }}
                     animate={{ opacity: 1, filter: 'blur(0px)' }}
-                    layout
                     transition={{
                         delay: storyFirst ? STORY_CTA_DELAY : 1.2,
-                        duration: 0.8,
-                        layout: { type: 'spring', stiffness: 200, damping: 25 }
+                        duration: 0.8
                     }}
                 >
                     <a
@@ -221,28 +241,6 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                             Book a call
                         </Button>
                     </a>
-                </m.div>
-
-                <m.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate={atBottom ? 'visible' : 'hidden'}
-                    className="flex flex-col gap-2 items-end"
-                    style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
-                >
-                    <m.div variants={itemVariants}>
-                        <EmailCopyButton />
-                    </m.div>
-                    <m.div variants={itemVariants}>
-                        <a
-                            href="https://t.me/delan0y"
-                            data-umami-event="contact-telegram"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <Button variant="secondary">Telegram</Button>
-                        </a>
-                    </m.div>
                 </m.div>
             </div>
         </>
@@ -334,13 +332,33 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
             {/* RIGHT BUTTON STACK — appear at bottom */}
             <div className="fixed bottom-12 right-5 z-100 flex flex-col gap-2 items-end select-none">
                 <m.div
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate={atBottom ? 'visible' : 'hidden'}
+                    className="flex flex-col gap-2 items-end"
+                    style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
+                >
+                    <m.div variants={itemVariants}>
+                        <a
+                            href="https://t.me/delan0y"
+                            data-umami-event="contact-telegram"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <Button variant="secondary">Telegram</Button>
+                        </a>
+                    </m.div>
+                    <m.div variants={itemVariants}>
+                        <EmailCopyButton />
+                    </m.div>
+                </m.div>
+
+                <m.div
                     initial={{ opacity: 0, filter: 'blur(10px)' }}
                     animate={{ opacity: 1, filter: 'blur(0px)' }}
-                    layout
                     transition={{
                         delay: storyFirst ? STORY_CTA_DELAY : 1.2,
-                        duration: 0.8,
-                        layout: { type: 'spring', stiffness: 200, damping: 25 }
+                        duration: 0.8
                     }}
                 >
                     <a
@@ -353,29 +371,6 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                             Book a call
                         </Button>
                     </a>
-                </m.div>
-
-                <m.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate={atBottom ? 'visible' : 'hidden'}
-                    className="flex flex-col gap-2 items-end"
-                    style={{ pointerEvents: atBottom ? 'auto' : 'none' }}
-                >
-                    <m.div variants={itemVariants}>
-                        <EmailCopyButton />
-                    </m.div>
-                    <m.div variants={itemVariants}>
-
-                        <a
-                            href="https://t.me/delan0y"
-                            data-umami-event="contact-telegram"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            <Button variant="secondary">Telegram</Button>
-                        </a>
-                    </m.div>
                 </m.div>
             </div>
         </>
