@@ -166,7 +166,12 @@ const CaseStudy = React.memo(function CaseStudy({
                 setHovered(false);
                 setIsChildHovered(false);
             }}
-            onClick={onClick}
+            onClick={(e) => {
+                // A click on one of the card's own buttons or links (Product demo, ...)
+                // does that button's job only; it must not also open the case study
+                if ((e.target as HTMLElement | null)?.closest('button, a, [role="button"]')) return;
+                onClick?.();
+            }}
             className={cn("relative flex flex-col w-full cursor-pointer group", className)}
         >
             <m.div
