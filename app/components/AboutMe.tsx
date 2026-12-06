@@ -77,6 +77,34 @@ function useAtBottom(scrollYProgress: MotionValue<number>, onFooter: boolean) {
     return atBottom;
 }
 
+/**
+ * The name and Book a call wait for the story to play out. A visitor who scrolls
+ * on before then shouldn't be left without them: the first scroll while they're
+ * still waiting brings them in at once (their own short reveal, nothing cut off).
+ * `skipped` flips once; consumers key the elements on it so they re-run their
+ * reveal with the short delay instead of the story's.
+ */
+function useStorySkip(enabled: boolean, waitSeconds: number) {
+    const [skipped, setSkipped] = useState(false);
+
+    useEffect(() => {
+        if (!enabled) return;
+        const started = performance.now();
+        const onScroll = () => {
+            if (window.scrollY < 24) return;
+            if ((performance.now() - started) / 1000 < waitSeconds) setSkipped(true);
+            window.removeEventListener('scroll', onScroll);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, [enabled, waitSeconds]);
+
+    return skipped;
+}
+
+const SKIP_NAME_DELAY = 0.1; // s, once the visitor has scrolled on
+const SKIP_CTA_DELAY = 0.35; // s
+
 interface LayoutProps {
     storyFirst: boolean;
     revealOnFooter: boolean;
@@ -113,7 +141,8 @@ export default function AboutMe({ storyFirst = false, revealOnFooter = false }: 
    DESKTOP LAYOUT (UNCHANGED)
 ---------------------------------------- */
 function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
-    const nameAt = storyFirst ? STORY_NAME_DELAY : 0;
+    const skipped = useStorySkip(storyFirst, STORY_NAME_DELAY);
+    const nameAt = skipped ? SKIP_NAME_DELAY : storyFirst ? STORY_NAME_DELAY : 0;
     const { scrollY, scrollYProgress } = useScroll();
     const atBottom = useAtBottom(scrollYProgress, revealOnFooter);
 
@@ -153,7 +182,7 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 style={{ y: yLeft }}
                 className="fixed bottom-16 left-12 z-100 pointer-events-none select-none mix-blend-difference"
             >
-                <div className="flex flex-col gap-2">
+                <div key={skipped ? 'skipped' : 'story'} className="flex flex-col gap-2">
                     <div className="flex flex-col">
                         <RevealLine
                             text="Delanoy"
@@ -224,10 +253,11 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 </m.div>
 
                 <m.div
+                    key={skipped ? 'skipped' : 'story'}
                     initial={{ opacity: 0, filter: 'blur(10px)' }}
                     animate={{ opacity: 1, filter: 'blur(0px)' }}
                     transition={{
-                        delay: storyFirst ? STORY_CTA_DELAY : 1.2,
+                        delay: skipped ? SKIP_CTA_DELAY : storyFirst ? STORY_CTA_DELAY : 1.2,
                         duration: 0.8
                     }}
                 >
@@ -251,6 +281,7 @@ function DesktopAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
    MOBILE LAYOUT
 ---------------------------------------- */
 function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
+    const skipped = useStorySkip(storyFirst, STORY_CTA_DELAY);
     const { scrollY, scrollYProgress } = useScroll();
     const atBottom = useAtBottom(scrollYProgress, revealOnFooter);
 
@@ -354,10 +385,11 @@ function MobileAboutMe({ storyFirst, revealOnFooter }: LayoutProps) {
                 </m.div>
 
                 <m.div
+                    key={skipped ? 'skipped' : 'story'}
                     initial={{ opacity: 0, filter: 'blur(10px)' }}
                     animate={{ opacity: 1, filter: 'blur(0px)' }}
                     transition={{
-                        delay: storyFirst ? STORY_CTA_DELAY : 1.2,
+                        delay: skipped ? SKIP_CTA_DELAY : storyFirst ? STORY_CTA_DELAY : 1.2,
                         duration: 0.8
                     }}
                 >
