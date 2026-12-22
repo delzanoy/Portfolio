@@ -18,7 +18,10 @@
     "render:wallets": "remotion render KushariWallets out/kushari-wallets.mp4 --crf=24 --x264-preset=slow && remotion still KushariWallets out/kushari-wallets-poster.jpg --frame=0 --jpeg-quality=88",
     "capture:social": "node capture/case-study-stills.mjs",
     "render:social": "remotion render KushariSocial out/kushari-social.mp4 --crf=18 --x264-preset=slow --pixel-format=yuv420p",
-    "render:wallets-card": "remotion render KushariWalletsCard out/kushari-wallets-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariWalletsCard out/kushari-wallets-card.jpg --frame=160 --jpeg-quality=85"
+    "render:wallets-card": "remotion render KushariWalletsCard out/kushari-wallets-card.mp4 --crf=24 --x264-preset=slow && remotion still KushariWalletsCard out/kushari-wallets-card.jpg --frame=160 --jpeg-quality=85",
+    "record:tokens": "node capture/tokens-takes.mjs",
+    "render:tokens": "python3 capture/tokens-music.py && remotion render TokensLaunch out/tokens-launch.mp4 --crf=18 --x264-preset=slow --pixel-format=yuv420p && remotion still TokensLaunch out/tokens-launch-poster.jpg --frame=2150 --jpeg-quality=88",
+    "render:tokens-cover": "remotion render TokensCover out/tokens-cover.mp4 --muted --crf=28 --x264-preset=slow --pixel-format=yuv420p && remotion still TokensCover out/tokens-cover.jpg --frame=112 --jpeg-quality=82"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.547",
