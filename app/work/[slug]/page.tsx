@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getTweetData } from "../../actions";
 import { caseStudies } from "../../data/caseStudies";
 import KushariCaseStudy from "../../components/KushariCaseStudyV2";
 import TelescopeWrapper from "../../components/TelescopeWrapper";
@@ -31,14 +30,10 @@ export default async function CaseStudyPage(
 
     if (!cs || !cs.clickable) notFound();
 
-    const tweetData = slug === "kushari"
-        ? await getTweetData("1590536251157147650")
-        : undefined;
-
     return (
         <main className="min-h-screen bg-[#0A0A0A]">
             {slug === "kushari" && (
-                <KushariCaseStudy data={cs} tweet={tweetData} />
+                <KushariCaseStudy data={cs} />
             )}
             {slug === "telescope" && (
                 <TelescopeWrapper />

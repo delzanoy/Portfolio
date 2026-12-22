@@ -417,9 +417,11 @@ function HomeContent({ tweetData }: HomeClientProps) {
                     id={cs.id}
                     isOpen={isModalOpen && selectedCaseStudy?.id === cs.id}
                     onClick={
-                        cs.clickable
-                            ? () => openCaseStudy(cs)
-                            : undefined
+                        cs.externalHref
+                            ? () => window.open(cs.externalHref, '_blank', 'noopener,noreferrer')
+                            : cs.clickable
+                                ? () => openCaseStudy(cs)
+                                : undefined
                     }
                     actions={cs.actions?.map(action =>
                         action.id === 'view-case-study'
