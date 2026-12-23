@@ -8,7 +8,7 @@ import { preloadEmojis, type EmojiSet } from './EmojiGlyph';
 import SetbackLines, { type CursorMode, type IntroStyle, type SetbackLine } from './SetbackLines';
 
 /* ----------------------------------------
-   Closing statement, TL;DR variant (/preview/tldr)
+   Closing statement, TL;DR opening (the homepage)
    The first lines say what I do, not what ended. The setbacks the original
    opens with sit behind a TL;DR under the turn: hover (or tap) it and they
    come up. Same three beats otherwise: the lines, the turn, the ask.

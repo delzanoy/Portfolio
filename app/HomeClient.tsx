@@ -10,6 +10,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import BookShelf, { Book } from './components/BookShelf';
 import CareerTree from './components/CareerTree';
 import ClosingStatement from './components/ClosingStatement';
+import ClosingStatementTldr from './components/ClosingStatementTldr';
 import LightSweep from './components/LightSweep';
 import ScrollIndicator from './components/ScrollIndicator';
 import { LightsWhileInView } from './components/museumLights';
@@ -35,6 +36,9 @@ const CaseStudy = dynamic(() => import("./components/CaseStudy"), {
 
 interface HomeClientProps {
     tweetData?: Tweet;
+    /** How the story opens. tldr: on what I do, the setbacks behind a TL;DR.
+     *  setbacks: the earlier opening, on the setbacks (kept at /preview/story-v1). */
+    story?: 'tldr' | 'setbacks';
 }
 
 export const books: Book[] = [
@@ -341,7 +345,8 @@ function WorkParam({ onChange }: { onChange: (workId: string | null) => void }) 
     return null;
 }
 
-function HomeContent({ tweetData }: HomeClientProps) {
+function HomeContent({ tweetData, story = 'tldr' }: HomeClientProps) {
+    const Story = story === 'tldr' ? ClosingStatementTldr : ClosingStatement;
     const router = useRouter();
     const pathname = usePathname();
 
@@ -467,7 +472,7 @@ function HomeContent({ tweetData }: HomeClientProps) {
                 {/* As the story settles, a light sweeps up from below and dissolves into the
                     top; the story is seen through it as through glass */}
                 <LightSweep delay={storyDelay} progress={sweep}>
-                    <ClosingStatement
+                    <Story
                         emojiSet="noto"
                         cursor="repel"
                         align="middle"
