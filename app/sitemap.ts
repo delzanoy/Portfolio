@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const caseStudyUrls = caseStudies
         .filter(cs => cs.clickable && !cs.hidden)
         .map(cs => ({
-            url: `https://delanoy.com/work/${cs.id}`,
+            url: `https://delanoy.fyi/work/${cs.id}`,
             lastModified: new Date(),
             changeFrequency: 'monthly' as const,
             priority: 0.8,
@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
     return [
         {
-            url: 'https://delanoy.com',
+            url: 'https://delanoy.fyi',
             lastModified: new Date(),
             changeFrequency: 'monthly',
             priority: 1,
