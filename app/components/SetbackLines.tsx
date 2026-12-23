@@ -72,8 +72,9 @@ type Bezier = [number, number, number, number];
 interface EmojiScript {
     /** Frames that play while it fades in at the line start, or one frame held for APPEAR_HOLD */
     appear: [number, number] | number;
-    /** Frames that play while it travels, and the travel's curve */
-    travel: { frames: [number, number]; ease: Bezier };
+    /** Frames that play while it travels, and the travel's curve. `seconds` stretches them
+     *  over a longer trip; without it they play at the artwork's own speed */
+    travel: { frames: [number, number]; ease: Bezier; seconds?: number };
     /** Frames that play once it's in place, before the next line starts */
     land?: [number, number];
     /**
@@ -98,10 +99,35 @@ const fadeIn = cubicBezier(0.22, 1, 0.36, 1);
 const EMOJI_WAIT = 800; // ms to wait for the emoji artwork before starting anyway
 
 const SCRIPTS: Record<string, EmojiScript> = {
+    // ✏️ Lies still, then stands up to write (frames 28→48). Upright, it swipes across the
+    // line: one stroke, its tip trailing behind as it speeds up and catching up as it slows
+    // (`heading`), over the artwork's own writing frames (48→80). Then the artwork's last
+    // flick, and it lies back down (80→112).
+    '✏️': {
+        appear: [28, 48],
+        travel: { frames: [48, 80], ease: [0.65, 0, 0.25, 1], seconds: 0.8 },
+        land: [80, 112],
+        rest: 0,
+        heading: 38,
+    },
     // 🔌 Still until frame 42. Tilts back and slides right as if pulled by its cord (42–76):
     // that's the travel, on the artwork's own curve. Then it plugs into the end of the
     // line (snap at ~86–94), holds, yanks out (130–140) and swings back to rest (~164).
     '🔌': { appear: [18, 42], travel: { frames: [42, 76], ease: [0.333, 0, 0.186, 1] }, land: [76, 164], rest: 0 },
+    // 💻 Arrives shut (frames 112–148 are closed and still) and slides along the line like
+    // that. In place the lid opens (148→180), and as it comes to rest the screen wakes:
+    // frame 24 is the same open pose with the screen on. A hover shuts and reopens it.
+    '💻': {
+        appear: 124,
+        travel: { frames: [124, 148], ease: [0.4, 0, 0.2, 1], seconds: 0.55 },
+        land: [148, 180],
+        rest: 24,
+        // Stops one frame short of each range's end, so both run one past
+        replay: [
+            [24, 196],
+            [0, 25],
+        ],
+    },
     // 🚀 A 40-frame flight loop: the flame and speed lines run for exactly one loop
     // while it travels, so it lands on the loop's seam, its resting frame. It's drawn
     // flying up-right (its speed lines are at exactly 45°), so it turns 45° to fly
@@ -157,7 +183,7 @@ function phases(emoji: string) {
     const sc = scriptFor(emoji);
     return {
         appear: typeof sc.appear === 'number' ? APPEAR_HOLD : span(sc.appear),
-        travel: span(sc.travel.frames),
+        travel: sc.travel.seconds ?? span(sc.travel.frames),
         land: sc.land ? span(sc.land) : 0,
     };
 }
@@ -522,10 +548,10 @@ export default function SetbackLines({
                 const ph = phases(ls[li].emoji);
                 const ease = cubicBezier(...sc.travel.ease);
                 const lean = sc.heading ? leanBySpeed(ease) : null;
-                const [t0] = sc.travel.frames;
+                const [t0, t1] = sc.travel.frames;
                 // A looping animation wraps (its seam is seamless; the frame at the seam itself is empty)
                 const wrap = (f: number) => (sc.period ? f % sc.period : f);
-                const travelFrame = (sec: number) => wrap(t0 + Math.min(sec, ph.travel) * FPS);
+                const travelFrame = (sec: number) => wrap(t0 + (Math.min(sec, ph.travel) / ph.travel) * (t1 - t0));
                 const appearFrame = (sec: number) =>
                     wrap(typeof sc.appear === 'number' ? sc.appear : sc.appear[0] + sec * FPS);
 
