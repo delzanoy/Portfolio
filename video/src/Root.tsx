@@ -9,6 +9,8 @@ import { KushariWallets, kushariWalletsDuration } from "./films/KushariWallets";
 import { KushariWalletsCard, kushariWalletsCardDuration } from "./films/KushariWalletsCard";
 import { KushariCover, kushariCoverDuration } from "./films/KushariCover";
 import { KushariSocial, kushariSocialDuration, SOCIAL_W, SOCIAL_H } from "./films/KushariSocial";
+import { TokensCover, tokensCoverDuration } from "./films/TokensCover";
+import { TokensLaunch, tokensLaunchDuration, TOKENS_W, TOKENS_H } from "./films/TokensLaunch";
 
 export function Root() {
   return (
@@ -124,6 +126,25 @@ export function Root() {
         width={SOCIAL_W}
         height={SOCIAL_H}
       />
+      {/* Tokens: the design system's launch film, 16:9. */}
+      <Composition
+        id="TokensLaunch"
+        component={TokensLaunch}
+        durationInFrames={tokensLaunchDuration}
+        fps={60}
+        width={TOKENS_W}
+        height={TOKENS_H}
+      />
+      {/* Tokens cover: the homepage card's loop, small and silent. */}
+      <Composition
+        id="TokensCover"
+        component={TokensCover}
+        durationInFrames={tokensCoverDuration}
+        fps={60}
+        width={1440}
+        height={900}
+      />
+
       {/* Cover: the homepage card for the case study. */}
       <Composition
         id="KushariCover"

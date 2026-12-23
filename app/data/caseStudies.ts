@@ -19,19 +19,11 @@ export interface CaseStudyData {
     clickable?: boolean;
     hidden?: boolean;
     tooltip?: string;
+    /** Opens this address in a new tab when the card is clicked, in place of a case study. */
+    externalHref?: string;
 }
 
 export const caseStudies: CaseStudyData[] = [
-    {
-        id: "telescope",
-        title: "Telescope",
-        chips: ["Aerospace", "SaaS", "Data Viz"],
-        description: "Orbital conjunction screening and maneuver design prototype for space situational awareness.",
-        images: ["/media/hero.webp"],
-        clickable: true,
-        hidden: false,
-        tooltip: "Product demo"
-    },
     {
         id: "kushari",
         title: "Kushari",
@@ -62,12 +54,6 @@ export const caseStudies: CaseStudyData[] = [
                 size: "sm"
             },
             {
-                label: "Design system",
-                href: "https://kushari-next.onrender.com/designsystem/tokens",
-                variant: "outline",
-                size: "sm"
-            },
-            {
                 label: "Website",
                 href: "https://www.figma.com/proto/Nfz1oTeKS553bZuNAIi3zN/Kushari-2.0?page-id=5%3A35478&node-id=516-5964&viewport=309%2C-657%2C0.11&t=XQe9OJ9u9TGap2y9-1&scaling=scale-down-width&content-scaling=fixed",
                 variant: "outline",
@@ -75,6 +61,35 @@ export const caseStudies: CaseStudyData[] = [
             },
         ],
         clickable: true
+    },
+    {
+        id: "tokens",
+        title: "Tokens",
+        chips: ["Design System", "Tokens", "NextJS"],
+        description: "The Kushari design system: colour, type, spacing and component tokens, documented and shipped as code.",
+        cover: { video: "/media/tokens/cover.mp4", poster: "/media/tokens/cover.jpg" },
+        images: ["/media/tokens/cover.jpg"],
+        tooltip: "Design system",
+        externalHref: "https://kushari-next.onrender.com/designsystem/tokens",
+        actions: [
+            {
+                label: "Design system",
+                href: "https://kushari-next.onrender.com/designsystem/tokens",
+                variant: "metal",
+                size: "sm"
+            },
+        ],
+        clickable: false
+    },
+    {
+        id: "telescope",
+        title: "Telescope",
+        chips: ["Aerospace", "SaaS", "Data Viz"],
+        description: "Orbital conjunction screening and maneuver design prototype for space situational awareness.",
+        images: ["/media/hero.webp"],
+        clickable: true,
+        hidden: false,
+        tooltip: "Product demo"
     },
     {
         id: "shopio",

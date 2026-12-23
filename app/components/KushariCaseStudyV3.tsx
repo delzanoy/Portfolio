@@ -44,7 +44,13 @@ const decisions: Decision[] = [
         why: 'Two custody models, one operating model. Finance should be able to read a payment without first knowing whether it came from an MPC Vault or a Safe.',
         cost: 'Every wallet has to share one vocabulary.',
     },
-    { title: null, considered: null, chose: null, why: null, cost: null },
+    {
+        title: 'Who has to wait',
+        considered: 'A size threshold: small payments execute at once, and only large ones wait for approvers.',
+        chose: 'No exceptions. Every send is a proposal, whatever its size.',
+        why: 'One rule is easy to explain, and every payment leaves the same trail for an audit. A threshold adds a second rule to explain and a gap to audit.',
+        cost: 'Routine payments queue behind large ones. I’d now let the wallet’s policy set a threshold below which a send executes without a queue.',
+    },
 ];
 
 // A line still to be written. Visible on purpose, so it can't pass for content.
@@ -491,7 +497,6 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                         <div className="space-y-3 pt-4">
                             <p className={label}>What I set out to find out</p>
                             <p className={body}>
-                                At{' '}
                                 <a
                                     href="https://koshance.com/"
                                     target="_blank"
@@ -501,10 +506,12 @@ export default function KushariCaseStudyV3({}: KushariCaseStudyProps) {
                                 >
                                     Koshance
                                 </a>
-                                , the founders skipped interviews, and the product never launched. So Kushari started
-                                from one question: what would a finance team actually need to see before they trust a spend? The
-                                answer was not a better send flow but a review step, because the risk sits before the money moves,
-                                not after.
+                                {' '}was designed with assumptions, and it never launched. I started Kushari from one
+                                question: what would a finance team actually need to see before they trust a spend? The answer
+                                was not a better send flow but a review step, because the risk sits before the money moves,
+                                not after. A confirm modal would have asked one person to check their own work; a proposal
+                                puts the spend in front of the people who answer for it, at the cost of a queue for anyone who
+                                just wants to move money.
                             </p>
                         </div>
                     </div>
