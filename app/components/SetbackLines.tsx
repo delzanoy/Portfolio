@@ -86,6 +86,14 @@ interface EmojiScript {
     rest: number;
     /** A looping animation's length in frames: frames past it wrap around (it's seamless) */
     period?: number;
+    /**
+     * A wheel: instead of playing frames it turns with the distance it covers, rolling
+     * along the line without slipping, a whole number of turns so it comes to rest on its
+     * still pose (frame 0). `radius` is the wheel's size as a fraction of the glyph's width.
+     * `clockwise: false` is an artwork that turns the other way as its frames play forward
+     * (the gear's: 0 → −360°), so it plays backwards to roll to the right.
+     */
+    roll?: { radius: number; clockwise: boolean };
     /** What a hover plays once the intro is done (default: from frame 0 to the end) */
     replay?: [number, number][];
 }
@@ -127,6 +135,18 @@ const SCRIPTS: Record<string, EmojiScript> = {
             [24, 196],
             [0, 25],
         ],
+    },
+    // ⚙️ One turn every 300 frames, counter-clockwise: played forward it would roll the
+    // wrong way along a line. So the travel doesn't play it: the gear turns clockwise with
+    // the distance it covers, as a wheel on the line (`roll`), and comes to rest on frame 0.
+    // A hover plays one slow turn, clockwise too (300 → 0).
+    '⚙️': {
+        appear: 0,
+        travel: { frames: [0, 0], ease: [0.45, 0, 0.2, 1], seconds: 1.1 },
+        rest: 0,
+        period: 300,
+        roll: { radius: 0.4, clockwise: false },
+        replay: [[300, 0]],
     },
     // 🚀 A 40-frame flight loop: the flame and speed lines run for exactly one loop
     // while it travels, so it lands on the loop's seam, its resting frame. It's drawn
@@ -552,6 +572,20 @@ export default function SetbackLines({
                 // A looping animation wraps (its seam is seamless; the frame at the seam itself is empty)
                 const wrap = (f: number) => (sc.period ? f % sc.period : f);
                 const travelFrame = (sec: number) => wrap(t0 + (Math.min(sec, ph.travel) / ph.travel) * (t1 - t0));
+                // A wheel turns with the way it has gone: whole turns over the line, by how far along it is
+                const rollFrame = (() => {
+                    if (!sc.roll) return null;
+                    const x0 = stopX[0] - restLeft;
+                    const circumference = 2 * Math.PI * sc.roll.radius * er.width;
+                    const turns = Math.max(1, Math.round(Math.abs(x0) / circumference));
+                    const period = sc.period ?? 300;
+                    const dir = sc.roll.clockwise ? 1 : -1;
+                    return () => {
+                        const along = x0 === 0 ? 1 : 1 - end.x.get() / x0;
+                        const f = period * (dir === 1 ? along * turns : 1 - along * turns);
+                        return ((f % period) + period) % period;
+                    };
+                })();
                 const appearFrame = (sec: number) =>
                     wrap(typeof sc.appear === 'number' ? sc.appear : sc.appear[0] + sec * FPS);
 
@@ -581,7 +615,7 @@ export default function SetbackLines({
                                 const k = ease(p) * n;
                                 place(k);
                                 if (lean) end.rotate.set(sc.heading! * lean(p));
-                                end.seek(travelFrame(into));
+                                end.seek(rollFrame ? rollFrame() : travelFrame(into));
                                 // Letters appear once the emoji has passed them
                                 const upTo = Math.floor(k);
                                 if (upTo > written) {
